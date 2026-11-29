@@ -66,6 +66,15 @@ pub async fn history(
 	})))
 }
 
+pub async fn updates(
+	State(state): State<AppState>,
+	auth: Authenticated,
+	axum::extract::Query(page): axum::extract::Query<PageQuery>,
+) -> ApiResult<application::updates::UpdatesPage> {
+	let (offset, limit) = page.resolve();
+	Ok(Json(state.vault.updates_page(auth.user.id, offset, limit).await?))
+}
+
 async fn push_trackers(state: &AppState, user_id: Uuid, work_id: Uuid, chapters_read: f64) {
 	let Some(secret_key) = state.secret_key.as_deref() else {
 		return;

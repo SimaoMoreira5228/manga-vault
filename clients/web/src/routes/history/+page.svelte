@@ -2,6 +2,7 @@
 import { api } from '$lib/api';
 import Pager from '$lib/components/Pager.svelte';
 import Skeleton from '$lib/components/Skeleton.svelte';
+import { dayLabel } from '$lib/day_label';
 import { onWorkRefreshed } from '$lib/events.svelte';
 import { PAGE_SIZE } from '$lib/page';
 
@@ -51,16 +52,6 @@ $effect(() => {
 	});
 });
 
-function dayLabel(readAt: string): string {
-	const date = new Date(readAt);
-	const today = new Date();
-	const yesterday = new Date(today);
-	yesterday.setDate(today.getDate() - 1);
-	if (date.toDateString() === today.toDateString()) return 'Today';
-	if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-	return date.toLocaleDateString();
-}
-
 function timeLabel(readAt: string): string {
 	return new Date(readAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -96,7 +87,7 @@ function timeLabel(readAt: string): string {
 				</h2>
 			{/if}
 			<a
-				href="/work/{entry.work_id}"
+				href="/reader/{entry.chapter_id}?work={entry.work_id}"
 				class="mt-3 flex items-center gap-4 rounded-card border border-outline-variant/40 bg-surface-low px-4 py-3 hover:border-outline"
 			>
 				<span class="mono-label w-14 shrink-0 text-on-surface-variant">

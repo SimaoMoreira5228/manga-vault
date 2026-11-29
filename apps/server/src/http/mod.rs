@@ -38,6 +38,7 @@ pub fn router(state: AppState) -> Router {
 		.route("/api/admin/users/password", post(auth_handlers::reset_password))
 		.route("/api/me/continue-reading", get(reading_handlers::continue_reading))
 		.route("/api/me/history", get(reading_handlers::history))
+		.route("/api/me/updates", get(reading_handlers::updates))
 		.route("/api/me/stats", get(reading_handlers::reading_stats))
 		.route("/api/me/library-overview", get(reading_handlers::library_overview))
 		.route("/api/me/library/refresh-all", post(library_handlers::refresh_all))

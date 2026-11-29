@@ -1,27 +1,25 @@
 <script lang="ts">
-import { api, type LibraryEntry, proxied, type Work } from '$lib/api';
+import { api, proxied, type UpdateItem } from '$lib/api';
 import Skeleton from '$lib/components/Skeleton.svelte';
+import { dayLabel } from '$lib/day_label';
+import { onWorkRefreshed } from '$lib/events.svelte';
+import { PAGE_SIZE } from '$lib/page';
 
-let items = $state<[LibraryEntry, Work][]>([]);
+let items = $state<UpdateItem[]>([]);
+let hasMore = $state(false);
 let loading = $state(true);
+let loadingMore = $state(false);
 let loadError = $state<string | null>(null);
-
-const updates = $derived(
-	[...items].sort(([, a], [, b]) => Date.parse(b.updated_at) - Date.parse(a.updated_at)),
-);
-
-function ago(iso: string): string {
-	const seconds = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 1000));
-	if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-	if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-	return `${Math.floor(seconds / 86400)}d ago`;
-}
+let refreshBusy = $state(false);
+let refreshQueued = $state(false);
 
 async function load() {
 	loadError = null;
 	loading = true;
 	try {
-		items = (await api.allLibrary()).entries;
+		const page = await api.updates(0, PAGE_SIZE);
+		items = page.items;
+		hasMore = page.has_more;
 	} catch (cause) {
 		loadError = cause instanceof Error ? cause.message : 'Failed to load updates';
 	} finally {
@@ -29,15 +27,59 @@ async function load() {
 	}
 }
 
+async function loadMore() {
+	loadingMore = true;
+	loadError = null;
+	try {
+		const page = await api.updates(items.length, PAGE_SIZE);
+		items = [...items, ...page.items];
+		hasMore = page.has_more;
+	} catch (cause) {
+		loadError = cause instanceof Error ? cause.message : 'Could not load more';
+	} finally {
+		loadingMore = false;
+	}
+}
+
+async function checkAll() {
+	refreshBusy = true;
+	loadError = null;
+	try {
+		await api.refreshAllLibrary();
+		refreshQueued = true;
+		setTimeout(() => (refreshQueued = false), 4000);
+	} catch (cause) {
+		loadError = cause instanceof Error ? cause.message : 'Could not queue the refresh';
+	} finally {
+		refreshBusy = false;
+	}
+}
+
 $effect(() => {
 	load();
+});
+
+$effect(() => {
+	return onWorkRefreshed(() => {
+		load().catch(() => undefined);
+	});
 });
 </script>
 
 <div class="px-4 py-6 md:px-10 md:py-10">
-	<h1 class="font-display text-3xl font-bold md:text-4xl">Updates</h1>
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<h1 class="font-display text-3xl font-bold md:text-4xl">Updates</h1>
+		<button
+			type="button"
+			class="label-caps rounded-card border border-outline-variant/60 px-4 py-2 hover:border-outline disabled:opacity-50"
+			disabled={refreshBusy}
+			onclick={checkAll}
+		>
+			{refreshBusy ? 'Queuing…' : refreshQueued ? 'Queued' : 'Check all for updates'}
+		</button>
+	</div>
 	<p class="body-md mt-2 text-on-surface-variant">
-		Works in your library, newest source activity first.
+		New chapters found in your library after you added each work.
 	</p>
 
 	{#if loading}
@@ -49,7 +91,7 @@ $effect(() => {
 				layout="max-w-3xl divide-y divide-outline-variant/20 rounded-card border border-outline-variant/40 bg-surface-low"
 			/>
 		</div>
-	{:else if loadError}
+	{:else if loadError && items.length === 0}
 		<div class="mt-16 text-center" role="alert">
 			<p class="title-md text-error">Could not load updates</p>
 			<p class="body-md mt-2 text-on-surface-variant">{loadError}</p>
@@ -62,43 +104,63 @@ $effect(() => {
 			</button>
 		</div>
 	{:else}
-		<ul
-			class="mt-8 max-w-3xl divide-y divide-outline-variant/20 rounded-card border border-outline-variant/40 bg-surface-low"
-		>
-			{#each updates as [entry, work] (entry.id)}
-				<li>
-					<a
-						href="/work/{work.id}"
-						class="flex items-center gap-4 px-4 py-3 hover:bg-surface-container"
+		{#each items as item, index (item.chapter.id)}
+			{@const day = dayLabel(item.chapter.created_at)}
+			{#if index === 0 || dayLabel(items[index - 1].chapter.created_at) !== day}
+				<h2
+					class="title-md mt-10 max-w-3xl border-b border-outline-variant/30 pb-2 text-on-surface-variant"
+				>
+					{day}
+				</h2>
+			{/if}
+			<a
+				href="/reader/{item.chapter.id}?work={item.work.id}"
+				class="mt-3 flex max-w-3xl items-center gap-4 rounded-card border border-outline-variant/40 bg-surface-low px-4 py-3 hover:border-outline {item.read
+					? 'opacity-60'
+					: ''}"
+			>
+				{#if item.work.cover_url}
+					<img
+						src={proxied(item.work.cover_url, item.work.remote_url)}
+						alt=""
+						loading="lazy"
+						class="h-16 w-11 shrink-0 rounded object-cover"
 					>
-						{#if work.cover_url}
-							<img
-								src={proxied(work.cover_url, work.remote_url)}
-								alt=""
-								class="h-16 w-11 rounded object-cover"
-							>
-						{/if}
-						<div class="min-w-0 flex-1">
-							<p class="truncate title-md">{work.title}</p>
-							<p class="mono-label mt-0.5 text-outline">{work.source_id}</p>
-						</div>
-						<span
-							class={`mono-label shrink-0 rounded px-1.5 py-0.5 uppercase ${work.kind === 'novel'
-								? 'bg-secondary-tint text-secondary'
-								: 'bg-primary/15 text-primary'}`}
-						>
-							{work.kind}
-						</span>
-						<span class="mono-label w-20 shrink-0 text-right text-secondary"
-							>checked {ago(work.updated_at)}</span
-						>
-					</a>
-				</li>
-			{:else}
-				<li class="mono-label px-4 py-6 text-center text-on-surface-variant">
-					Add works to your library to see their update activity here.
-				</li>
-			{/each}
-		</ul>
+				{:else}
+					<span class="h-16 w-11 shrink-0 rounded bg-surface-high"></span>
+				{/if}
+				<span class="min-w-0 flex-1">
+					<p class="title-md truncate">{item.work.title}</p>
+					<p class="body-md truncate text-on-surface-variant">{item.chapter.title}</p>
+				</span>
+				<span
+					class={`label-caps shrink-0 rounded px-2 py-0.5 uppercase ${item.work.kind === 'novel'
+						? 'bg-secondary-tint text-secondary'
+						: 'bg-primary/15 text-primary'}`}
+				>
+					{item.read ? 'read' : item.work.kind}
+				</span>
+			</a>
+		{:else}
+			<p class="body-md mt-8 text-on-surface-variant">
+				Nothing new yet: when a source publishes a chapter for a work in your library it shows up
+				here.
+			</p>
+		{/each}
+
+		{#if loadError}
+			<p class="body-md mt-4 text-error" role="alert">{loadError}</p>
+		{/if}
+
+		{#if hasMore}
+			<button
+				type="button"
+				class="label-caps mt-8 rounded-card border border-outline-variant/60 px-6 py-2.5 hover:border-outline disabled:opacity-50"
+				disabled={loadingMore}
+				onclick={loadMore}
+			>
+				{loadingMore ? 'Loading…' : 'Load more'}
+			</button>
+		{/if}
 	{/if}
 </div>

@@ -175,6 +175,23 @@ impl WorkRepository for SeaStore {
 		Ok(models.iter().map(Chapter::from).collect())
 	}
 
+	async fn recent_chapters(&self, work_ids: &[uuid::Uuid], offset: u64, limit: u64) -> StoreResult<Vec<Chapter>> {
+		if work_ids.is_empty() {
+			return Ok(Vec::new());
+		}
+
+		let models = chapters::Entity::find()
+			.filter(chapters::Column::WorkId.is_in(work_ids.to_vec()))
+			.order_by_desc(chapters::Column::CreatedAt)
+			.order_by_desc(chapters::Column::Id)
+			.offset(offset)
+			.limit(limit)
+			.all(&self.db)
+			.await?;
+
+		Ok(models.iter().map(Chapter::from).collect())
+	}
+
 	async fn get_chapter(&self, id: uuid::Uuid) -> StoreResult<Option<Chapter>> {
 		Ok(chapters::Entity::find_by_id(id)
 			.one(&self.db)

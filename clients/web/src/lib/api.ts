@@ -132,6 +132,17 @@ export interface HistoryPage {
 	limit: number;
 }
 
+export interface UpdateItem {
+	chapter: Chapter;
+	work: Work;
+	read: boolean;
+}
+
+export interface UpdatesPage {
+	items: UpdateItem[];
+	has_more: boolean;
+}
+
 export interface ReadingStats {
 	total_read: number;
 	daily_counts: [string, number][];
@@ -532,6 +543,8 @@ export const api = {
 		),
 	history: (offset = 0, limit = PAGE_SIZE) =>
 		get<HistoryPage>(`/api/me/history?${pageQuery(offset, limit)}`),
+	updates: (offset = 0, limit = PAGE_SIZE) =>
+		get<UpdatesPage>(`/api/me/updates?${pageQuery(offset, limit)}`),
 	readingStats: () => get<ReadingStats>('/api/me/stats'),
 	addToLibrary: (workId: string, categoryId?: string | null) =>
 		put<LibraryEntry>('/api/library', { work_id: workId, category_id: categoryId ?? null }),

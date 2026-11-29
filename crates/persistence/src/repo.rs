@@ -75,6 +75,7 @@ pub trait WorkRepository: Send + Sync {
 	async fn stale_work_ids(&self, older_than: DateTime<Utc>, limit: u64) -> StoreResult<Vec<WorkId>>;
 
 	async fn chapters_for_work(&self, work_id: WorkId) -> StoreResult<Vec<Chapter>>;
+	async fn recent_chapters(&self, work_ids: &[WorkId], offset: u64, limit: u64) -> StoreResult<Vec<Chapter>>;
 	async fn get_chapter(&self, id: ChapterId) -> StoreResult<Option<Chapter>>;
 }
 
