@@ -14,6 +14,8 @@ class PluginMirror {
   final List<({String id, String repoId})> installed;
 }
 
+const _syncTimeout = Duration(minutes: 2);
+
 class RemoteService implements VaultService {
   RemoteService({required this.baseUrl, required this.token});
 
@@ -119,6 +121,7 @@ class RemoteService implements VaultService {
     String? body,
     List<int>? bytes,
     Duration? timeout,
+    bool raw = false,
   }) => _requestJson(
     method: method,
     url: '$baseUrl$path',
@@ -126,6 +129,7 @@ class RemoteService implements VaultService {
     bytes: bytes,
     headers: _auth,
     timeout: timeout,
+    raw: raw,
   );
 
   Future<List<T>> _list<T>(String path, T Function(dynamic) from) async {
@@ -158,6 +162,7 @@ class RemoteService implements VaultService {
     List<int>? bytes,
     Map<String, String> headers = const {},
     Duration? timeout,
+    bool raw = false,
   }) async {
     final client = HttpClient();
     try {
@@ -185,6 +190,7 @@ class RemoteService implements VaultService {
               '$method $url failed (${response.statusCode}): $text',
           retryAfterHeader: response.headers.value('retry-after'),
         );
+      if (raw) return text;
       if (text.isEmpty) return null;
       try {
         return jsonDecode(text);
@@ -639,12 +645,13 @@ class RemoteService implements VaultService {
   }
 
   @override
-  Future<Map<String, dynamic>> exportSyncState() async =>
-      await _send('GET', '/api/sync/state');
+  Future<String> exportSyncState() async =>
+      await _send('GET', '/api/sync/state', raw: true, timeout: _syncTimeout)
+          as String;
 
   @override
-  Future<void> applySyncState(Map<String, dynamic> state) =>
-      _send('POST', '/api/sync/apply', body: jsonEncode(state));
+  Future<void> applySyncState(String stateJson) =>
+      _send('POST', '/api/sync/apply', body: stateJson, timeout: _syncTimeout);
 
   @override
   bool get supportsBrowserVerification =>

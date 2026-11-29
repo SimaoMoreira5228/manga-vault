@@ -433,10 +433,9 @@ class LocalService implements VaultService {
       _vault.toggleGlossaryVote(meaningId: meaningId);
 
   @override
-  Future<Map<String, dynamic>> exportSyncState() async =>
-      jsonDecode(await _vault.exportSyncState()) as Map<String, dynamic>;
+  Future<String> exportSyncState() => _vault.exportSyncState();
 
   @override
-  Future<void> applySyncState(Map<String, dynamic> state) =>
-      _vault.applySyncState(stateJson: jsonEncode(state));
+  Future<void> applySyncState(String stateJson) =>
+      _vault.applySyncState(stateJson: stateJson);
 }
