@@ -294,5 +294,6 @@ fn no_filter() -> LibraryFilter {
 		kind: None,
 		category_id: None,
 		query: None,
+		sort: None,
 	}
 }

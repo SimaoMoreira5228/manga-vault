@@ -4,6 +4,7 @@ import {
 	type Category,
 	type LibraryEntry,
 	type LibraryFilter,
+	type LibrarySort,
 	type Work,
 	type WorkKind,
 } from '$lib/api';
@@ -20,7 +21,7 @@ let overview = $state<Record<string, { read: number; total: number }>>({});
 let total = $state(0);
 let filter = $state<'all' | WorkKind>('all');
 let categoryFilter = $state<string | null>(null);
-let sort = $state<'updated' | 'title' | 'added' | 'unread-desc' | 'unread-asc'>('updated');
+let sort = $state<LibrarySort>('added');
 let textQuery = $state('');
 let loading = $state(true);
 let loadingMore = $state(false);
@@ -35,27 +36,11 @@ const filterQuery = $derived.by<LibraryFilter>(() => ({
 	kind: filter === 'all' ? undefined : filter,
 	categoryId: categoryFilter ?? undefined,
 	q: textQuery,
+	sort,
 }));
 
 const filterActive = $derived(
 	filter !== 'all' || categoryFilter !== null || textQuery.trim() !== '',
-);
-
-const rows = $derived.by(() =>
-	[...items].sort((a, b) => {
-		if (sort === 'title') return a[1].title.localeCompare(b[1].title);
-		if (sort === 'added') return b[0].created_at.localeCompare(a[0].created_at);
-		if (sort === 'unread-desc' || sort === 'unread-asc') {
-			const aUnread = unreadOf(a[1].id);
-			const bUnread = unreadOf(b[1].id);
-			if (aUnread === null && bUnread !== null) return 1;
-			if (aUnread !== null && bUnread === null) return -1;
-			if (aUnread !== null && bUnread !== null && aUnread !== bUnread) {
-				return sort === 'unread-desc' ? bUnread - aUnread : aUnread - bUnread;
-			}
-		}
-		return b[1].updated_at.localeCompare(a[1].updated_at);
-	}),
 );
 
 function unreadOf(workId: string): number | null {
@@ -64,13 +49,17 @@ function unreadOf(workId: string): number | null {
 	return Math.max(0, stats.total - stats.read);
 }
 
+let generation = 0;
+
 async function load() {
+	const current = ++generation;
 	loadError = null;
 	try {
 		const [library, counts] = await Promise.all([
 			api.library(null, limit, filterQuery),
 			api.libraryOverview().catch(() => ({ overview: [] })),
 		]);
+		if (current !== generation) return;
 		items = library.entries;
 		categories = library.categories;
 		total = library.total;
@@ -84,18 +73,21 @@ async function load() {
 			]),
 		);
 	} catch (cause) {
+		if (current !== generation) return;
 		loadError = cause instanceof Error ? cause.message : 'Failed to load library';
 	} finally {
-		loading = false;
+		if (current === generation) loading = false;
 	}
 }
 
 async function loadMore() {
 	if (loading || loadingMore || finished) return;
+	const current = generation;
 	loadingMore = true;
 	moreError = null;
 	try {
 		const page = await api.library(cursor, limit, filterQuery);
+		if (current !== generation) return;
 		const seen = new Set(items.map(([entry]) => entry.id));
 		const added = page.entries.filter(([entry]) => !seen.has(entry.id));
 		items = [...items, ...added];
@@ -103,6 +95,7 @@ async function loadMore() {
 		cursor = page.next_cursor;
 		finished = page.next_cursor === null;
 	} catch (cause) {
+		if (current !== generation) return;
 		moreError = cause instanceof Error ? cause.message : 'Could not load more';
 	} finally {
 		loadingMore = false;
@@ -113,7 +106,9 @@ let sentinel = $state<HTMLDivElement | undefined>();
 
 $effect(() => {
 	const node = sentinel;
-	if (!node) return;
+	const loaded = items.length;
+	if (!node || loaded === 0 || finished || moreError) return;
+
 	const observer = new IntersectionObserver(
 		(entries) => {
 			if (entries.some((entry) => entry.isIntersecting)) loadMore().catch(() => undefined);
@@ -259,11 +254,11 @@ async function assignCategory(entryId: string, categoryId: string | null) {
 				class="rounded-card border border-outline-variant/60 bg-surface-container px-3 py-2 mono-label outline-none focus:border-primary"
 				aria-label="Sort library"
 			>
-				<option value="updated">Recently updated</option>
 				<option value="added">Recently added</option>
+				<option value="updated">Recently updated</option>
 				<option value="title">Title A-Z</option>
-				<option value="unread-desc">Most unread chapters</option>
-				<option value="unread-asc">Fewest unread chapters</option>
+				<option value="unread-most">Most unread chapters</option>
+				<option value="unread-least">Fewest unread chapters</option>
 			</select>
 			<span class="mono-label text-on-surface-variant">{total} works</span>
 		</div>
@@ -292,7 +287,7 @@ async function assignCategory(entryId: string, categoryId: string | null) {
 		</div>
 	{:else}
 		<div class="mt-8 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-5">
-			{#each rows as [entry, work] (entry.id)}
+			{#each items as [entry, work] (entry.id)}
 				{@const unread = unreadOf(work.id)}
 				<div class="relative">
 					<SeriesCard {work} kind={work.kind} />
@@ -340,7 +335,7 @@ async function assignCategory(entryId: string, categoryId: string | null) {
 			</div>
 		{/if}
 		{#if loadingMore}
-			<div class="col-span-full flex justify-center py-6">
+			<div class="flex justify-center py-6">
 				<span class="sr-only">Loading more works</span>
 				<svg class="size-6 animate-spin text-primary" viewBox="0 0 24 24" aria-hidden="true">
 					<circle
@@ -362,8 +357,6 @@ async function assignCategory(entryId: string, categoryId: string | null) {
 				</svg>
 			</div>
 		{/if}
-		{#if !loading && !loadingMore && !moreError}
-			<div bind:this={sentinel} class="col-span-full h-px"></div>
-		{/if}
+		<div bind:this={sentinel} aria-hidden="true" class="h-px"></div>
 	{/if}
 </div>

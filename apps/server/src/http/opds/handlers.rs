@@ -147,8 +147,10 @@ pub async fn library(
 		kind: None,
 		category_id: query.category_id,
 		q: query.q.clone().filter(|text| !text.is_empty()),
+		sort: None,
 	}
-	.resolve();
+	.resolve()
+	.map_err(ApiError::bad_request)?;
 	let page = state.vault.library_page(user.user.id, &filter, cursor, limit).await?;
 
 	let filters = query.filters();

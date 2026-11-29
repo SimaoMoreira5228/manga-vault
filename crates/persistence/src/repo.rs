@@ -146,36 +146,64 @@ pub trait SessionRepository: Send + Sync {
 	async fn delete_sessions_for_user(&self, user_id: UserId, keep: Option<uuid::Uuid>) -> StoreResult<u64>;
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LibrarySort {
+	#[default]
+	Added,
+	Updated,
+	Title,
+	UnreadMost,
+	UnreadLeast,
+}
+
+impl LibrarySort {
+	pub fn tag(self) -> &'static str {
+		match self {
+			Self::Added => "added",
+			Self::Updated => "updated",
+			Self::Title => "title",
+			Self::UnreadMost => "unread-most",
+			Self::UnreadLeast => "unread-least",
+		}
+	}
+
+	pub fn parse(raw: &str) -> Option<Self> {
+		[Self::Added, Self::Updated, Self::Title, Self::UnreadMost, Self::UnreadLeast]
+			.into_iter()
+			.find(|sort| sort.tag() == raw)
+	}
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct LibraryFilter {
 	pub kind: Option<WorkKind>,
 	pub category_id: Option<uuid::Uuid>,
 	pub title_contains: Option<String>,
+	pub sort: LibrarySort,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LibraryCursor {
-	pub created_at: DateTime<Utc>,
+	pub sort: LibrarySort,
+	pub key: String,
 	pub id: uuid::Uuid,
 }
 
 impl LibraryCursor {
 	pub fn encode(&self) -> String {
 		use base64::Engine;
-		base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!(
-			"{}|{}",
-			self.created_at.to_rfc3339_opts(chrono::SecondsFormat::Nanos, true),
-			self.id
-		))
+		base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(format!("{}|{}|{}", self.sort.tag(), self.key, self.id))
 	}
 
 	pub fn decode(raw: &str) -> Option<Self> {
 		use base64::Engine;
 		let text = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(raw.trim()).ok()?;
 		let text = String::from_utf8(text).ok()?;
-		let (stamp, id) = text.split_once('|')?;
+		let (tag, rest) = text.split_once('|')?;
+		let (key, id) = rest.rsplit_once('|')?;
 		Some(Self {
-			created_at: stamp.parse().ok()?,
+			sort: LibrarySort::parse(tag)?,
+			key: key.to_owned(),
 			id: id.parse().ok()?,
 		})
 	}

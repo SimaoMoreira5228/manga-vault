@@ -114,7 +114,10 @@ export interface LibraryFilter {
 	kind?: WorkKind;
 	categoryId?: string;
 	q?: string;
+	sort?: LibrarySort;
 }
+
+export type LibrarySort = 'added' | 'updated' | 'title' | 'unread-most' | 'unread-least';
 
 export interface HistoryItem {
 	read_at: string;
@@ -496,6 +499,7 @@ export const api = {
 		if (filter?.categoryId) query.set('category_id', filter.categoryId);
 		const q = filter?.q?.trim();
 		if (q) query.set('q', q);
+		if (filter?.sort) query.set('sort', filter.sort);
 		return get<LibraryPage>(`/api/library?${query}`);
 	},
 	allLibrary: async (): Promise<{ entries: [LibraryEntry, Work][]; categories: Category[] }> => {

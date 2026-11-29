@@ -59,6 +59,18 @@ pub struct ReadingStats {
 	pub daily: Vec<DailyReadCount>,
 }
 
+pub struct SkippedImport {
+	pub title: String,
+	pub reason: String,
+}
+
+pub struct TachiyomiImportSummary {
+	pub total: i64,
+	pub imported: i64,
+	pub chapters_marked_read: i64,
+	pub skipped: Vec<SkippedImport>,
+}
+
 pub struct DailyReadCount {
 	pub day: String,
 	pub count: i64,
@@ -107,6 +119,7 @@ pub struct LibraryFilter {
 	pub kind: Option<String>,
 	pub category_id: Option<String>,
 	pub query: Option<String>,
+	pub sort: Option<String>,
 }
 
 pub struct LibraryPage {
@@ -294,6 +307,28 @@ impl LocalVault {
 
 	pub async fn export_backup(&self) -> anyhow::Result<String> {
 		Ok(serde_json::to_string(&self.vault.export_backup(self.user_id).await?)?)
+	}
+
+	pub async fn import_tachiyomi_backup(
+		&self,
+		bytes: Vec<u8>,
+		source_id: String,
+	) -> anyhow::Result<TachiyomiImportSummary> {
+		let report = self.vault.import_tachiyomi_backup(self.user_id, &bytes, &source_id).await?;
+
+		Ok(TachiyomiImportSummary {
+			total: report.total as i64,
+			imported: report.imported as i64,
+			chapters_marked_read: report.chapters_marked_read as i64,
+			skipped: report
+				.skipped
+				.into_iter()
+				.map(|item| SkippedImport {
+					title: item.title,
+					reason: item.reason,
+				})
+				.collect(),
+		})
 	}
 
 	pub async fn import_backup(&self, backup_json: String) -> anyhow::Result<()> {
@@ -502,10 +537,17 @@ impl LocalVault {
 			_ => None,
 		});
 		let category_id = filter.category_id.map(|raw| raw.parse()).transpose()?;
+		let sort = match filter.sort.as_deref().filter(|raw| !raw.is_empty()) {
+			None => persistence::LibrarySort::default(),
+			Some(raw) => {
+				persistence::LibrarySort::parse(raw).ok_or_else(|| anyhow::anyhow!("unknown library sort `{raw}`"))?
+			}
+		};
 		let library_filter = persistence::LibraryFilter {
 			kind,
 			category_id,
 			title_contains: filter.query,
+			sort,
 		};
 		let cursor = match after.as_deref().filter(|raw| !raw.is_empty()) {
 			None => None,

@@ -368,7 +368,8 @@ async fn library_cursor_walk_is_stable_under_tied_timestamps() {
 #[tokio::test]
 async fn library_cursors_survive_a_transport_round_trip() {
 	let cursor = persistence::LibraryCursor {
-		created_at: chrono::Utc::now(),
+		sort: persistence::LibrarySort::Title,
+		key: "a title | with a bar".to_owned(),
 		id: Uuid::now_v7(),
 	};
 	let encoded = cursor.encode();
@@ -508,4 +509,125 @@ async fn novels_only_applies(store: &SeaStore, user_id: uuid::Uuid, work_id: uui
 	};
 	let (page, _, _) = store.library_entries_page(user_id, &filter, None, 50).await.unwrap();
 	page.iter().any(|entry| entry.work_id == work_id)
+}
+
+async fn seed_titled_library(store: &SeaStore, user_id: Uuid, titles: &[&str]) {
+	for (index, title) in titles.iter().enumerate() {
+		let work_id = Uuid::now_v7();
+		let (mut work, mut chapters) = sample_work(work_id);
+		work.title = (*title).to_owned();
+		work.remote_url = format!("https://example.com/sorted/{index}");
+		work.updated_at = chrono::Utc::now() + chrono::Duration::seconds(index as i64);
+		for (position, chapter) in chapters.iter_mut().enumerate() {
+			chapter.remote_url = format!("https://example.com/sorted/{index}/chapter/{position}");
+		}
+		store.save_work_snapshot(&work, &chapters).await.unwrap();
+		LibraryRepository::add_to_library(store, user_id, work_id, None)
+			.await
+			.unwrap();
+	}
+}
+
+async fn walk_titles(store: &SeaStore, user_id: Uuid, sort: persistence::LibrarySort, page: u64) -> Vec<String> {
+	let filter = LibraryFilter {
+		sort,
+		..Default::default()
+	};
+	let mut cursor = None;
+	let mut titles = Vec::new();
+	loop {
+		let (entries, _, next) = store.library_entries_page(user_id, &filter, cursor, page).await.unwrap();
+		for entry in entries {
+			let work = store.get_work(entry.work_id).await.unwrap().unwrap();
+			titles.push(work.title);
+		}
+		cursor = next;
+		if cursor.is_none() {
+			return titles;
+		}
+	}
+}
+
+#[tokio::test]
+async fn a_title_sorted_walk_is_alphabetical_across_page_boundaries() {
+	let (store, _db_lock) = connect_store().await;
+	seed_source(&store).await;
+	let user = store.create_user("alphabet", "argon-hash").await.unwrap();
+	seed_titled_library(&store, user.id, &["delta", "Alpha", "charlie", "Bravo", "echo", "Alpha Two"]).await;
+
+	let titles = walk_titles(&store, user.id, persistence::LibrarySort::Title, 2).await;
+
+	assert_eq!(titles, ["Alpha", "Alpha Two", "Bravo", "charlie", "delta", "echo"]);
+}
+
+#[tokio::test]
+async fn an_updated_sorted_walk_lists_the_newest_work_first_across_pages() {
+	let (store, _db_lock) = connect_store().await;
+	seed_source(&store).await;
+	let user = store.create_user("recent", "argon-hash").await.unwrap();
+	seed_titled_library(&store, user.id, &["one", "two", "three", "four", "five"]).await;
+
+	let titles = walk_titles(&store, user.id, persistence::LibrarySort::Updated, 2).await;
+
+	assert_eq!(titles, ["five", "four", "three", "two", "one"]);
+}
+
+#[tokio::test]
+async fn a_cursor_from_another_sort_is_refused() {
+	let (store, _db_lock) = connect_store().await;
+	seed_source(&store).await;
+	let user = store.create_user("mismatch", "argon-hash").await.unwrap();
+	seed_titled_library(&store, user.id, &["a", "b", "c"]).await;
+	let by_title = LibraryFilter {
+		sort: persistence::LibrarySort::Title,
+		..Default::default()
+	};
+	let (_, _, cursor) = store.library_entries_page(user.id, &by_title, None, 1).await.unwrap();
+
+	let by_updated = LibraryFilter {
+		sort: persistence::LibrarySort::Updated,
+		..Default::default()
+	};
+	let result = store.library_entries_page(user.id, &by_updated, cursor, 1).await;
+
+	assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn an_unread_sorted_walk_puts_the_most_unread_first() {
+	let (store, _db_lock) = connect_store().await;
+	seed_source(&store).await;
+	let user = store.create_user("backlog", "argon-hash").await.unwrap();
+	seed_titled_library(&store, user.id, &["fresh", "half", "done"]).await;
+
+	let all = LibraryFilter::default();
+	let (entries, _, _) = store.library_entries_page(user.id, &all, None, 10).await.unwrap();
+	for entry in entries {
+		let work = store.get_work(entry.work_id).await.unwrap().unwrap();
+		let chapters = store.chapters_for_work(work.id).await.unwrap();
+		let read_count = match work.title.as_str() {
+			"done" => chapters.len(),
+			"half" => 1,
+			_ => 0,
+		};
+		for chapter in chapters.iter().take(read_count) {
+			let now = Utc::now();
+			let progress = domain::ReadingProgress {
+				id: Uuid::now_v7(),
+				user_id: user.id,
+				work_id: work.id,
+				chapter_id: chapter.id,
+				read_at: now,
+				updated_at: now,
+				removed_at: None,
+			};
+			ProgressRepository::mark_read(&store, progress).await.unwrap();
+		}
+	}
+
+	let most = walk_titles(&store, user.id, persistence::LibrarySort::UnreadMost, 2).await;
+	let least = walk_titles(&store, user.id, persistence::LibrarySort::UnreadLeast, 2).await;
+
+	assert_eq!(most, ["fresh", "half", "done"]);
+	assert_eq!(least, ["done", "half", "fresh"]);
 }

@@ -117,20 +117,26 @@ pub struct LibraryFilterQuery {
 	pub kind: Option<String>,
 	pub category_id: Option<uuid::Uuid>,
 	pub q: Option<String>,
+	pub sort: Option<String>,
 }
 
 impl LibraryFilterQuery {
-	pub fn resolve(self) -> persistence::LibraryFilter {
+	pub fn resolve(self) -> Result<persistence::LibraryFilter, String> {
+		let sort = match self.sort.as_deref().filter(|raw| !raw.is_empty()) {
+			None => persistence::LibrarySort::default(),
+			Some(raw) => persistence::LibrarySort::parse(raw).ok_or_else(|| format!("unknown library sort `{raw}`"))?,
+		};
 		let kind = self.kind.as_deref().and_then(|raw| match raw {
 			"manga" => Some(domain::WorkKind::Manga),
 			"novel" => Some(domain::WorkKind::Novel),
 			_ => None,
 		});
-		persistence::LibraryFilter {
+		Ok(persistence::LibraryFilter {
 			kind,
 			category_id: self.category_id,
 			title_contains: self.q,
-		}
+			sort,
+		})
 	}
 }
 

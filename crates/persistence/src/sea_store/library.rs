@@ -1,10 +1,11 @@
 use chrono::Utc;
-use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
+use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, Order, QueryFilter, QueryOrder, Set};
 
+use super::library_sort::{cursor_value, sort_expression};
 use super::{utc_to_db, *};
-use crate::StoreResult;
 use crate::entities::{categories, chapters, library_entries, reading_positions, reading_progress, works};
-use crate::repo::{LibraryCursor, LibraryFilter, LibraryRepository, ProgressRepository};
+use crate::repo::{LibraryCursor, LibraryFilter, LibraryRepository, LibrarySort, ProgressRepository};
+use crate::{StoreError, StoreResult};
 
 #[async_trait::async_trait]
 impl LibraryRepository for SeaStore {
@@ -190,29 +191,51 @@ impl LibraryRepository for SeaStore {
 		};
 
 		let total = apply(library_entries::Entity::find()).count(&self.db).await?;
-		let mut query = apply(library_entries::Entity::find())
-			.order_by_desc(library_entries::Column::CreatedAt)
-			.order_by_desc(library_entries::Column::Id);
+
+		let descending = !matches!(filter.sort, LibrarySort::Title | LibrarySort::UnreadLeast);
+		let sort_key = sort_expression(filter.sort, user_id);
+		let id_column = library_entries::Column::Id;
+
+		let mut query = apply(library_entries::Entity::find());
+		query = if descending {
+			query.order_by(sort_key.clone(), Order::Desc).order_by_desc(id_column)
+		} else {
+			query.order_by(sort_key.clone(), Order::Asc).order_by_asc(id_column)
+		};
+
 		if let Some(cursor) = cursor {
+			if cursor.sort != filter.sort {
+				return Err(StoreError::NotFound("cursor for this sort", cursor.key));
+			}
+			let boundary = cursor_value(filter.sort, &cursor.key)
+				.ok_or_else(|| StoreError::NotFound("cursor key", cursor.key.clone()))?;
+			let (before_key, before_id) = if descending {
+				(sort_key.clone().lt(boundary.clone()), id_column.lt(cursor.id))
+			} else {
+				(sort_key.clone().gt(boundary.clone()), id_column.gt(cursor.id))
+			};
 			query = query.filter(
 				Condition::any()
-					.add(library_entries::Column::CreatedAt.lt(utc_to_db(cursor.created_at)))
-					.add(
-						Condition::all()
-							.add(library_entries::Column::CreatedAt.eq(utc_to_db(cursor.created_at)))
-							.add(library_entries::Column::Id.lt(cursor.id)),
-					),
+					.add(before_key)
+					.add(Condition::all().add(sort_key.clone().eq(boundary)).add(before_id)),
 			);
 		}
+
 		let mut models = query.limit(limit.saturating_add(1)).all(&self.db).await?;
-		let next = (models.len() as u64 > limit).then(|| {
+		let has_more = models.len() as u64 > limit;
+		if has_more {
 			models.pop();
-			let last = models.last().expect("a non-empty page has a last row");
-			LibraryCursor {
-				created_at: last.created_at.with_timezone(&Utc),
+		}
+
+		let next = match (has_more, models.last()) {
+			(true, Some(last)) => Some(LibraryCursor {
+				sort: filter.sort,
+				key: self.cursor_key(filter.sort, user_id, last).await?,
 				id: last.id,
-			}
-		});
+			}),
+			_ => None,
+		};
+
 		Ok((models.iter().map(LibraryEntry::from).collect(), total as i64, next))
 	}
 

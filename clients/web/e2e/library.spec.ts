@@ -87,17 +87,33 @@ test.describe('library', () => {
 
 	test('sorts the grid', async ({ page }) => {
 		const cards = page.getByRole('heading', { level: 3 });
-		await expect(cards.first()).toHaveText('Novel Seed 10');
+		await expect(cards.first()).toHaveText('Manga Seed 01');
+
+		await page.getByLabel('Sort library').selectOption('updated');
+		await expect(cards.first()).toHaveText('Novel Seed 20');
 
 		await page.getByLabel('Sort library').selectOption('title');
 		await expect(cards.first()).toHaveText('Manga Seed 01');
 
-		await page.getByLabel('Sort library').selectOption('unread-desc');
+		await page.getByLabel('Sort library').selectOption('unread-most');
 		const badges = page.locator('div.relative > span.rounded-full');
 		await expect(badges.first()).toBeVisible();
 		const counts = (await badges.allTextContents()).map((text) => Number.parseInt(text, 10));
 		expect(counts.length).toBeGreaterThan(1);
 		expect(counts).toEqual([...counts].sort((a, b) => b - a));
+	});
+
+	test('keeps the chosen sort when scrolling loads more works', async ({ page }) => {
+		await page.getByLabel('Sort library').selectOption('title');
+		const cards = page.getByRole('heading', { level: 3 });
+		await expect(cards.first()).toHaveText('Manga Seed 01');
+		await expect(cards).toHaveCount(50);
+
+		await page.mouse.wheel(0, 100000);
+		await expect(cards).toHaveCount(60);
+
+		const titles = await cards.allTextContents();
+		expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
 	});
 
 	test('shows unread chapter counts from reading progress', async ({ page }) => {

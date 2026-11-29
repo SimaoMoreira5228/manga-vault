@@ -19,6 +19,7 @@ pub struct LibraryQuery {
 	pub kind: Option<String>,
 	pub category_id: Option<Uuid>,
 	pub q: Option<String>,
+	pub sort: Option<String>,
 }
 
 impl LibraryQuery {
@@ -57,8 +58,10 @@ pub async fn list(
 		kind: query.kind.clone(),
 		category_id: query.category_id,
 		q: query.q.clone(),
+		sort: query.sort.clone(),
 	}
-	.resolve();
+	.resolve()
+	.map_err(ApiError::bad_request)?;
 	let entries = state.vault.library_page(auth.user.id, &filter, cursor, limit).await?;
 	let categories = state.vault.categories(auth.user.id).await?;
 	Ok(cache::cached_json(

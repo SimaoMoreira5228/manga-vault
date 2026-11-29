@@ -1,6 +1,7 @@
 pub mod glossary;
 mod jobs;
 mod library;
+mod library_sort;
 mod registration;
 pub mod tracker;
 pub mod translation;
