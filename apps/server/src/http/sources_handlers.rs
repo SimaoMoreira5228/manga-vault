@@ -66,3 +66,33 @@ pub async fn trending(
 		state.vault.flag_library_membership(auth.user.id, &source_id, results).await?,
 	))
 }
+
+#[derive(Deserialize)]
+pub struct SiteSessionBody {
+	pub url: String,
+	pub cookies: String,
+	pub user_agent: String,
+}
+
+pub async fn store_site_session(
+	_auth: Authenticated,
+	Json(body): Json<SiteSessionBody>,
+) -> Result<axum::http::StatusCode, ApiError> {
+	let host = url::Url::parse(&body.url)
+		.ok()
+		.and_then(|url| url.host_str().map(str::to_owned))
+		.ok_or_else(|| ApiError::bad_request("url must be an absolute http(s) url"))?;
+	if body.cookies.trim().is_empty() || body.user_agent.trim().is_empty() {
+		return Err(ApiError::bad_request("cookies and user_agent are required"));
+	}
+
+	source_sdk::site_session::store(
+		&host,
+		source_sdk::site_session::SiteSession {
+			cookies: body.cookies,
+			user_agent: body.user_agent,
+		},
+	);
+
+	Ok(axum::http::StatusCode::NO_CONTENT)
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'browser_verification.dart';
 import 'remote_error.dart';
 import 'remote_mapper.dart';
 import 'vault_service.dart';
@@ -217,7 +218,7 @@ class RemoteService implements VaultService {
   Future<WorkDetails> importWork({
     required String sourceId,
     required String remoteUrl,
-  }) async {
+  }) => runVerified(() async {
     final work = await _send(
       'POST',
       '/api/works',
@@ -225,7 +226,7 @@ class RemoteService implements VaultService {
       timeout: const Duration(seconds: 180),
     );
     return WorkDetailsMapper.fromWork(work);
-  }
+  });
 
   @override
   Future<WorkDetails> getWork({required String workId}) async =>
@@ -235,7 +236,9 @@ class RemoteService implements VaultService {
   Future<ChapterBody> chapterContent({required String chapterId}) async {
     final cached = cachedChapterContent(chapterId);
     if (cached != null) return cached;
-    final content = await _send('GET', '/api/chapters/$chapterId');
+    final content = await runVerified(
+      () => _send('GET', '/api/chapters/$chapterId'),
+    );
     final ChapterBody body;
     if (content case {'Html': final html}) {
       body = ChapterBody_Html(html as String);
@@ -595,14 +598,26 @@ class RemoteService implements VaultService {
       _send('POST', '/api/sync/apply', body: jsonEncode(state));
 
   @override
-  bool get supportsBrowserVerification => false;
+  bool get supportsBrowserVerification =>
+      Platform.isAndroid ||
+      Platform.isIOS ||
+      Platform.isMacOS ||
+      Platform.isWindows;
 
   @override
   Future<void> storeSiteSession({
     required String host,
     required String cookies,
     required String userAgent,
-  }) async => throw UnsupportedError('the server solves browser checks itself');
+  }) => _send(
+    'POST',
+    '/api/site-sessions',
+    body: jsonEncode({
+      'url': 'https://$host/',
+      'cookies': cookies,
+      'user_agent': userAgent,
+    }),
+  );
 
   @override
   bool get supportsDownloads => false;

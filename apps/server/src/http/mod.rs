@@ -62,6 +62,7 @@ pub fn router(state: AppState) -> Router {
 		)
 		.route("/api/me/sessions/{token}", delete(auth_handlers::revoke_session))
 		.route("/api/sources", get(sources_handlers::list))
+		.route("/api/site-sessions", post(sources_handlers::store_site_session))
 		.route("/api/sources/{source_id}/search", get(sources_handlers::search))
 		.route("/api/sources/{source_id}/latest", get(sources_handlers::latest))
 		.route("/api/sources/{source_id}/trending", get(sources_handlers::trending))

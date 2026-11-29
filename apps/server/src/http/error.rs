@@ -17,6 +17,7 @@ pub enum ErrorCode {
 	UsernameTaken,
 	Conflict,
 	SourceUnavailable,
+	BrowserVerificationRequired,
 	PluginNotFound,
 	BadPluginArtifact,
 	UpstreamFailed,
@@ -39,6 +40,7 @@ impl ErrorCode {
 			Self::UsernameTaken => "username_taken",
 			Self::Conflict => "conflict",
 			Self::SourceUnavailable => "source_unavailable",
+			Self::BrowserVerificationRequired => "browser_verification_required",
 			Self::PluginNotFound => "plugin_not_found",
 			Self::BadPluginArtifact => "bad_plugin_artifact",
 			Self::UpstreamFailed => "upstream_failed",
@@ -96,6 +98,9 @@ impl From<VaultError> for ApiError {
 			VaultError::InvalidInvite => (StatusCode::FORBIDDEN, ErrorCode::InvalidInvite),
 			VaultError::UsernameTaken(_) => (StatusCode::CONFLICT, ErrorCode::UsernameTaken),
 			VaultError::Conflict(_) => (StatusCode::CONFLICT, ErrorCode::Conflict),
+			VaultError::Source(_, source_sdk::SourceError::Challenge(_)) => {
+				(StatusCode::BAD_GATEWAY, ErrorCode::BrowserVerificationRequired)
+			}
 			VaultError::Source(..) => (StatusCode::BAD_GATEWAY, ErrorCode::SourceUnavailable),
 			VaultError::Store(_) => (StatusCode::INTERNAL_SERVER_ERROR, ErrorCode::Internal),
 		};
@@ -187,6 +192,13 @@ mod tests {
 			(VaultError::InvalidInvite, "invalid_invite"),
 			(VaultError::UsernameTaken("reader".into()), "username_taken"),
 			(VaultError::Conflict("nope".into()), "conflict"),
+			(
+				VaultError::Source(
+					"site".into(),
+					source_sdk::SourceError::Challenge("https://site.example/".into()),
+				),
+				"browser_verification_required",
+			),
 		];
 		for (error, expected) in cases {
 			let api = ApiError::from(error);
