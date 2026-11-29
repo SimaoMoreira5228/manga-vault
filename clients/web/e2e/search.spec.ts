@@ -12,7 +12,6 @@ test.describe('search', () => {
 
 		await expect(page.getByRole('heading', { level: 3, name: 'Manga Seed 07' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 3 })).toHaveCount(1);
-		await expect(page.getByText('IMPORT +')).toBeVisible();
 		await expect(
 			page.getByRole('navigation', { name: 'Search pagination' }).getByText('Page 1'),
 		).toBeVisible();
@@ -96,7 +95,7 @@ test.describe('search', () => {
 		await expect(page.locator('div[inert]')).toHaveCount(1);
 
 		await expect(page).toHaveURL(/\/work\/[0-9a-f-]{36}$/, { timeout: 20000 });
-		await expect(page.getByRole('button', { name: 'In Library' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 	});
 
 	test('a failed import closes the dialog and reports why', async ({ page }) => {
@@ -132,7 +131,7 @@ test.describe('search', () => {
 		await page.getByRole('button', { name: /Manga Seed 07/ }).click();
 		await expect(page).toHaveURL(/\/work\/[0-9a-f-]{36}$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Manga Seed 07' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'In Library' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Add to Library' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: /Chapters/ })).toBeVisible();
 	});
 });

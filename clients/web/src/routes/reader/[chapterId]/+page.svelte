@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { beforeNavigate, goto } from '$app/navigation';
 import {
 	api,
@@ -9,7 +10,7 @@ import {
 	type Work,
 } from '$lib/api';
 import { sanitizeChapterHtml } from '$lib/sanitize_chapter_html';
-import IconMenu from '~icons/material-symbols/menu';
+import IconArrowBack from '~icons/material-symbols/arrow-back';
 import IconSettings from '~icons/material-symbols/settings';
 
 let { params }: { params: { chapterId: string } } = $props();
@@ -68,20 +69,36 @@ const resumeLabel = $derived(
 
 const positionKey = $derived(`mv-pos:${params.chapterId}`);
 
-function readerKey(suffix: string): string {
-	return `mv-reader:${params.chapterId}:${suffix}`;
+function readerKey(scope: string, suffix: string): string {
+	return `mv-reader:${scope}:${suffix}`;
+}
+
+function readerSetting(suffix: string): string | null {
+	try {
+		const own = workId ? localStorage.getItem(readerKey(workId, suffix)) : null;
+		return own ?? localStorage.getItem(readerKey('global', suffix));
+	} catch {
+		return null;
+	}
 }
 
 function loadReaderSettings() {
-	fontSize = Number(localStorage.getItem(readerKey('fontSize')) ?? '16');
-	lineHeight = Number(localStorage.getItem(readerKey('lineHeight')) ?? '1.6');
-	imageMarginPct = Number(localStorage.getItem(readerKey('imageMarginPct')) ?? '0');
-	imageGapPct = Number(localStorage.getItem(readerKey('imageGapPct')) ?? '0');
-	rtlMode = localStorage.getItem(readerKey('rtl')) === 'true';
+	fontSize = Number(readerSetting('fontSize') ?? '16');
+	lineHeight = Number(readerSetting('lineHeight') ?? '1.6');
+	imageMarginPct = Number(readerSetting('imageMarginPct') ?? '0');
+	imageGapPct = Number(readerSetting('imageGapPct') ?? '0');
+	rtlMode = readerSetting('rtl') === 'true';
+}
+
+function storeReaderSetting(suffix: string, value: string) {
+	try {
+		localStorage.setItem(readerKey('global', suffix), value);
+		if (workId) localStorage.setItem(readerKey(workId, suffix), value);
+	} catch {}
 }
 
 function saveReaderSetting(suffix: string, value: number) {
-	localStorage.setItem(readerKey(suffix), String(value));
+	storeReaderSetting(suffix, String(value));
 }
 
 const showTextOptions = $derived(work?.kind !== 'manga');
@@ -97,7 +114,7 @@ function clampGapPct(value: number) {
 
 function toggleRtl() {
 	rtlMode = !rtlMode;
-	localStorage.setItem(readerKey('rtl'), String(rtlMode));
+	storeReaderSetting('rtl', String(rtlMode));
 }
 
 function scrollFraction(): number {
@@ -244,8 +261,12 @@ async function translate() {
 }
 
 $effect(() => {
-	loadReaderSettings();
-	load();
+	void params.chapterId;
+	untrack(() => {
+		workId = new URLSearchParams(window.location.search).get('work');
+		loadReaderSettings();
+		load();
+	});
 });
 
 beforeNavigate(() => {
@@ -453,7 +474,7 @@ async function load() {
 	</div>
 {/if}
 
-<div class="flex h-dvh flex-col bg-black">
+<div class="min-h-dvh bg-black">
 	<header
 		class="fixed inset-x-0 top-0 z-10 flex items-center justify-between bg-black/80 px-4 py-2 text-on-surface"
 	>
@@ -461,7 +482,7 @@ async function load() {
 			href={work ? `/work/${work.id}` : '/'}
 			class="flex items-center gap-1 text-sm text-on-surface-variant hover:text-primary"
 		>
-			<IconMenu class="size-5" />
+			<IconArrowBack class="size-5" />
 		</a>
 		<h1 class="truncate px-4 font-display text-base">
 			{work ? `${work.title}: ${chapterTitle}` : chapterTitle}
@@ -481,7 +502,7 @@ async function load() {
 		</div>
 	</header>
 
-	<div class="flex-1 overflow-y-auto pt-10">
+	<div class="pt-10">
 		{#if loadError}
 			<div class="mx-auto mt-20 max-w-md px-6 text-center" role="alert">
 				<p class="title-md text-error">Could not load this chapter</p>
@@ -513,7 +534,7 @@ async function load() {
 						src={proxied(url, chapters[chapterIndex]?.remote_url)}
 						alt="Page {index + 1}"
 						class="mx-auto block w-full"
-						style={index > 0 ? 'margin-top: {imageGapPct}%' : ''}
+						style={index > 0 ? `margin-top: ${imageGapPct}%` : undefined}
 						onload={() => imageLoaded(index)}
 					>
 				{/each}

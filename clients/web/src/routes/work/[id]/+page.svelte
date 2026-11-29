@@ -1,7 +1,15 @@
 <script lang="ts">
 import { goto } from '$app/navigation';
 import type { TrackerAccount, WorkTrackLink } from '$lib/api';
-import { api, type Chapter, proxied, type SourceInfo, type Work } from '$lib/api';
+import {
+	api,
+	type Category,
+	type Chapter,
+	type LibraryEntry,
+	proxied,
+	type SourceInfo,
+	type Work,
+} from '$lib/api';
 import Skeleton from '$lib/components/Skeleton.svelte';
 import { onWorkRefreshed } from '$lib/events.svelte';
 import IconArrowBack from '~icons/material-symbols/arrow-back';
@@ -11,6 +19,7 @@ import IconBrush from '~icons/material-symbols/brush';
 import IconCheckCircle from '~icons/material-symbols/check-circle';
 import IconEdit from '~icons/material-symbols/edit';
 import IconMenuBook from '~icons/material-symbols/menu-book';
+import IconOpenInNew from '~icons/material-symbols/open-in-new';
 import IconPublic from '~icons/material-symbols/public';
 import IconSync from '~icons/material-symbols/sync';
 
@@ -42,7 +51,9 @@ function persistListPrefs() {
 	newestFirst = saved.newestFirst === true;
 	unreadOnly = saved.unreadOnly === true;
 }
-let inLibrary = $state<boolean | null>(null);
+let libraryEntry = $state<LibraryEntry | null>(null);
+let categories = $state<Category[]>([]);
+let actionError = $state<string | null>(null);
 let refreshQueued = $state(false);
 let freshChapters = $state(false);
 let trackAccounts = $state<TrackerAccount[]>([]);
@@ -88,12 +99,14 @@ async function load(id: string) {
 		readIds = new Set(data.read_chapter_ids);
 		renderedCount = CHUNK_SIZE;
 
-		const [library, accounts, links] = await Promise.all([
-			api.allLibrary(),
+		libraryEntry = data.library_entry;
+
+		const [libraryCategories, accounts, links] = await Promise.all([
+			api.categories().catch(() => [] as Category[]),
 			api.myTrackerAccounts().catch(() => [] as TrackerAccount[]),
 			api.workTracks(id).catch(() => [] as WorkTrackLink[]),
 		]);
-		inLibrary = library.entries.some(([, entryWork]) => entryWork.id === id);
+		categories = libraryCategories;
 		trackAccounts = accounts;
 		trackLinks = links;
 		trackTrackerId ||= accounts[0]?.tracker_id ?? '';
@@ -105,26 +118,44 @@ async function load(id: string) {
 }
 
 async function toggleLibrary() {
-	if (!work || inLibrary === null) return;
+	if (!work) return;
 	busy = 'library';
+	actionError = null;
 	try {
-		if (inLibrary) {
+		if (libraryEntry) {
 			await api.removeFromLibrary(work.id);
-			inLibrary = false;
+			libraryEntry = null;
 		} else {
-			await api.addToLibrary(work.id);
-			inLibrary = true;
+			libraryEntry = await api.addToLibrary(work.id);
 		}
+	} catch (cause) {
+		actionError = cause instanceof Error ? cause.message : 'Could not update your library';
 	} finally {
 		busy = null;
 	}
 }
 
+async function changeCategory(categoryId: string | null) {
+	if (!libraryEntry) return;
+	actionError = null;
+	try {
+		await api.setEntryCategory(libraryEntry.id, categoryId);
+		libraryEntry = { ...libraryEntry, category_id: categoryId };
+	} catch (cause) {
+		actionError = cause instanceof Error ? cause.message : 'Could not change the category';
+	}
+}
+
 async function queueRefresh() {
 	if (!work) return;
-	await api.requestRefresh(work.id);
-	refreshQueued = true;
-	setTimeout(() => (refreshQueued = false), 4000);
+	actionError = null;
+	try {
+		await api.requestRefresh(work.id);
+		refreshQueued = true;
+		setTimeout(() => (refreshQueued = false), 4000);
+	} catch (cause) {
+		actionError = cause instanceof Error ? cause.message : 'Could not queue a refresh';
+	}
 }
 
 async function bindTrack() {
@@ -192,28 +223,46 @@ function jumpToChapter(chapterId: string) {
 	});
 }
 
-async function markDirection(anchorIndex: number, read: boolean) {
-	const anchor = filteredChapters[anchorIndex];
-	if (!anchor) return;
-	const above = filteredChapters.slice(0, anchorIndex);
-	const pending = above
-		.filter((chapter) => read === readIds.has(chapter.id))
-		.map((chapter) => chapter.id);
-	if (pending.length === 0) return;
-	for (const id of pending) {
-		if (read) readIds.add(id);
-		else readIds.delete(id);
+function withReadState(ids: string[], read: boolean): Set<string> {
+	const next = new Set(readIds);
+	for (const id of ids) {
+		if (read) next.add(id);
+		else next.delete(id);
 	}
-	readIds = new Set(readIds);
+	return next;
+}
+
+async function setChaptersRead(ids: string[], read: boolean) {
+	if (ids.length === 0) return;
+	const previous = readIds;
+	readIds = withReadState(ids, read);
+	actionError = null;
 	try {
-		await api.markChapters(params.id, pending, read);
-	} catch {
-		for (const id of pending) {
-			if (read) readIds.delete(id);
-			else readIds.add(id);
+		if (ids.length === 1) {
+			if (read) await api.markRead(ids[0]);
+			else await api.markUnread(ids[0]);
+		} else {
+			await api.markChapters(params.id, ids, read);
 		}
-		readIds = new Set(readIds);
+	} catch (cause) {
+		readIds = previous;
+		actionError = cause instanceof Error ? cause.message : 'Could not update read state';
 	}
+}
+
+function markDirection(anchorIndex: number, read: boolean) {
+	const pending = filteredChapters
+		.slice(0, anchorIndex)
+		.filter((chapter) => read !== readIds.has(chapter.id))
+		.map((chapter) => chapter.id);
+	return setChaptersRead(pending, read);
+}
+
+function markEverything(read: boolean) {
+	const pending = chapters
+		.filter((chapter) => read !== readIds.has(chapter.id))
+		.map((chapter) => chapter.id);
+	return setChaptersRead(pending, read);
 }
 
 async function openMigrate() {
@@ -266,15 +315,25 @@ async function applyMigrate() {
 	}
 }
 
+function goBack(event: MouseEvent) {
+	if (window.history.length <= 1) return;
+	event.preventDefault();
+	window.history.back();
+}
+
 function chapterDate(chapter: Chapter): string {
 	return chapter.released_at ? new Date(chapter.released_at).toLocaleDateString() : '';
 }
 </script>
 
 <div class="px-4 py-6 md:px-10 md:py-10">
-	<a href="/" class="label-caps flex items-center gap-2 text-outline hover:text-primary">
+	<a
+		href="/library"
+		class="label-caps flex items-center gap-2 text-outline hover:text-primary"
+		onclick={goBack}
+	>
 		<IconArrowBack class="size-4" />
-		Back to Explore
+		Back
 	</a>
 
 	{#if loading}
@@ -354,6 +413,15 @@ function chapterDate(chapter: Chapter): string {
 						<IconPublic class="size-3.5" />
 						Source: <span class="text-on-surface">{work.source_id}</span>
 					</p>
+					<a
+						href={work.remote_url}
+						target="_blank"
+						rel="noreferrer"
+						class="label-caps flex items-center gap-1.5 text-outline-variant hover:text-primary"
+					>
+						<IconOpenInNew class="size-3.5" />
+						Open original
+					</a>
 				</div>
 
 				<div class="mt-6 flex flex-wrap items-center gap-3">
@@ -379,16 +447,32 @@ function chapterDate(chapter: Chapter): string {
 						type="button"
 						class="label-caps flex items-center gap-2 rounded-card border border-outline-variant/60 px-6 py-3.5 transition-colors hover:border-outline disabled:opacity-50"
 						onclick={toggleLibrary}
-						disabled={inLibrary === null || busy === 'library'}
+						disabled={busy === 'library'}
 					>
-						{#if inLibrary}
+						{#if libraryEntry}
 							<IconBookmarkAdded class="size-5" />
 						{:else}
 							<IconBookmarkAdd class="size-5" />
 						{/if}
-						{inLibrary ? 'In Library' : 'Add to Library'}
+						{libraryEntry ? 'In Library' : 'Add to Library'}
 					</button>
+					{#if libraryEntry && categories.length > 0}
+						<select
+							value={libraryEntry.category_id ?? ''}
+							onchange={(event) => changeCategory(event.currentTarget.value || null)}
+							aria-label="Library category"
+							class="label-caps rounded-card border border-outline-variant/60 bg-surface-container px-3 py-3.5 outline-none focus:border-primary"
+						>
+							<option value="">No category</option>
+							{#each categories as category (category.id)}
+								<option value={category.id}>{category.name}</option>
+							{/each}
+						</select>
+					{/if}
 				</div>
+				{#if actionError}
+					<p class="body-md mt-3 text-error" role="alert">{actionError}</p>
+				{/if}
 
 				{#if uniqueGenres.length > 0}
 					<ul class="mt-6 flex flex-wrap gap-2">
@@ -409,17 +493,19 @@ function chapterDate(chapter: Chapter): string {
 					>
 						{work.description}
 					</p>
-					<button
-						type="button"
-						class="label-caps mt-2 text-primary"
-						onclick={() => (expandedDescription = !expandedDescription)}
-					>
-						{expandedDescription ? 'Show less' : 'Read more'}
-					</button>
+					{#if work.description.length > 240}
+						<button
+							type="button"
+							class="label-caps mt-2 text-primary"
+							onclick={() => (expandedDescription = !expandedDescription)}
+						>
+							{expandedDescription ? 'Show less' : 'Read more'}
+						</button>
+					{/if}
 				{/if}
 			</div>
 
-			<aside class="hidden xl:block">
+			<aside class="lg:col-span-2 xl:col-span-1">
 				<div class="rounded-xl border border-outline-variant/40 bg-surface-low p-5">
 					<h2 class="title-md flex items-center gap-2">
 						<IconSync class="size-5 text-primary" />
@@ -577,6 +663,23 @@ function chapterDate(chapter: Chapter): string {
 					>
 						Latest
 					</button>
+					{#if unreadCount > 0}
+						<button
+							type="button"
+							class="label-caps rounded-card border border-outline-variant/60 px-3 py-1.5 text-on-surface-variant hover:border-outline"
+							onclick={() => markEverything(true)}
+						>
+							Mark all read
+						</button>
+					{:else if chapters.length > 0}
+						<button
+							type="button"
+							class="label-caps rounded-card border border-outline-variant/60 px-3 py-1.5 text-on-surface-variant hover:border-outline"
+							onclick={() => markEverything(false)}
+						>
+							Mark all unread
+						</button>
+					{/if}
 				</div>
 			</div>
 			{#if renderedCount < chapters.length}
@@ -602,15 +705,7 @@ function chapterDate(chapter: Chapter): string {
 								checked={readIds.has(chapter.id)}
 								aria-label={`${readIds.has(chapter.id) ? 'Mark as unread' : 'Mark as read'}: ${chapter.title}`}
 								class="peer size-5 appearance-none rounded-full border border-outline-variant/60 checked:border-primary checked:bg-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-								onchange={async (event) => {
-									if (event.currentTarget.checked) {
-										readIds.add(chapter.id);
-										await api.markRead(chapter.id);
-									} else {
-										readIds.delete(chapter.id);
-										await api.markUnread(chapter.id);
-									}
-								}}
+								onchange={(event) => setChaptersRead([chapter.id], event.currentTarget.checked)}
 							>
 							<IconCheckCircle
 								class="pointer-events-none absolute inset-0 hidden size-5 text-on-primary peer-checked:block"
@@ -626,7 +721,18 @@ function chapterDate(chapter: Chapter): string {
 								</span>
 							{/if}
 						</a>
-						<span class="hidden shrink-0 gap-3 group-hover:flex">
+						<a
+							href={chapter.remote_url}
+							target="_blank"
+							rel="noreferrer"
+							aria-label="Open {chapter.title} on the source site"
+							class="shrink-0 text-outline-variant hover:text-primary"
+						>
+							<IconOpenInNew class="size-4" />
+						</a>
+						<span
+							class="flex shrink-0 gap-3 md:hidden md:group-focus-within:flex md:group-hover:flex"
+						>
 							<button
 								type="button"
 								title="Mark all chapters above as read"

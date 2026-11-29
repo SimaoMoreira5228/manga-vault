@@ -217,7 +217,7 @@ async function importAndOpen(remoteUrl: string) {
 						<SeriesCard
 							work={{ id: '', title: item.title, cover_url: item.cover_url, remote_url: item.remote_url, source_id: group.source.id }}
 							kind={group.source.kind}
-							label={busy === item.remote_url ? 'IMPORTING…' : 'IMPORT +'}
+							label={busy === item.remote_url ? 'OPENING…' : item.in_library ? 'IN LIBRARY' : null}
 							onclick={() => importAndOpen(item.remote_url)}
 						/>
 					{/each}
@@ -236,7 +236,7 @@ async function importAndOpen(remoteUrl: string) {
 				<SeriesCard
 					work={{ id: '', title: item.title, cover_url: item.cover_url, remote_url: item.remote_url, source_id: selected ?? '' }}
 					kind={selectedKind}
-					label={busy === item.remote_url ? 'IMPORTING…' : 'IMPORT +'}
+					label={busy === item.remote_url ? 'OPENING…' : item.in_library ? 'IN LIBRARY' : null}
 					onclick={() => importAndOpen(item.remote_url)}
 				/>
 			{:else}

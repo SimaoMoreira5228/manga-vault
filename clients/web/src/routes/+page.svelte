@@ -292,7 +292,7 @@ async function clearSavedPosition(entry: ContinueReadingItem) {
 										source_id: group.sourceName,
 									}}
 									kind={group.kind}
-									label="IMPORT +"
+									label={item.in_library ? 'IN LIBRARY' : null}
 									onclick={() => importFrom(group.sourceId, item.remote_url)}
 								/>
 							{/each}

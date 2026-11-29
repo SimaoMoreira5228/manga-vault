@@ -39,6 +39,14 @@ export interface RemoteWorkSummary {
 	title: string;
 	remote_url: string;
 	cover_url: string | null;
+	in_library: boolean;
+}
+
+export interface WorkDetail {
+	work: Work;
+	chapters: Chapter[];
+	read_chapter_ids: string[];
+	library_entry: LibraryEntry | null;
 }
 
 export interface SourceInfo {
@@ -380,8 +388,7 @@ export const api = {
 
 	importWork: (sourceId: string, remoteUrl: string) =>
 		post<Work>('/api/works', { source_id: sourceId, remote_url: remoteUrl }),
-	getWork: (workId: string) =>
-		get<{ work: Work; chapters: Chapter[]; read_chapter_ids: string[] }>(`/api/works/${workId}`),
+	getWork: (workId: string) => get<WorkDetail>(`/api/works/${workId}`),
 	requestRefresh: (workId: string) => post<{ queued: boolean }>(`/api/works/${workId}/refresh`),
 	chapterContent: (chapterId: string) => {
 		const cached = chapterContentCache.get(chapterId);
@@ -410,7 +417,8 @@ export const api = {
 		),
 
 	trackersRegistry: () => get<{ trackers: TrackerInfo[] }>('/api/trackers'),
-	myTrackerAccounts: () => get<TrackerAccount[]>('/api/me/trackers'),
+	myTrackerAccounts: () =>
+		get<{ accounts: TrackerAccount[] }>('/api/me/trackers').then((r) => r.accounts),
 	linkTracker: (id: string, payload: { token?: string; username?: string; password?: string }) =>
 		put(`/api/me/trackers/${id}`, payload),
 	unlinkTracker: (id: string) => del(`/api/me/trackers/${id}`),
@@ -525,7 +533,8 @@ export const api = {
 	history: (offset = 0, limit = PAGE_SIZE) =>
 		get<HistoryPage>(`/api/me/history?${pageQuery(offset, limit)}`),
 	readingStats: () => get<ReadingStats>('/api/me/stats'),
-	addToLibrary: (workId: string) => put<LibraryEntry>('/api/library', { work_id: workId }),
+	addToLibrary: (workId: string, categoryId?: string | null) =>
+		put<LibraryEntry>('/api/library', { work_id: workId, category_id: categoryId ?? null }),
 	removeFromLibrary: (workId: string) => del(`/api/library/${workId}`),
 
 	pluginRepos: () => get<StoredRepo[]>('/api/plugin-repos'),

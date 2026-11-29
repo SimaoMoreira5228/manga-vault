@@ -13,6 +13,7 @@ import IconHistory from '~icons/material-symbols/history';
 import IconLogout from '~icons/material-symbols/logout';
 import IconMenu from '~icons/material-symbols/menu';
 import IconLibrary from '~icons/material-symbols/menu-book';
+import IconSearch from '~icons/material-symbols/search';
 import IconSettings from '~icons/material-symbols/settings';
 import IconUpdates from '~icons/material-symbols/update';
 
@@ -26,6 +27,7 @@ const navItems = [
 	{ href: '/history', label: 'History', icon: IconHistory },
 	{ href: '/stats', label: 'Stats', icon: IconStats },
 	{ href: '/', label: 'Explore', icon: IconExplore },
+	{ href: '/search', label: 'Search', icon: IconSearch },
 	{ href: '/sources', label: 'Sources', icon: IconExtension },
 	{ href: '/settings', label: 'Settings', icon: IconSettings },
 ];

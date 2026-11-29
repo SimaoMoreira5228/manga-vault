@@ -9,7 +9,7 @@ async function openReader(page: Page, title: string): Promise<void> {
 	const chapterRow = page.locator('li').filter({
 		has: page.getByLabel(/^Mark as (read|unread): Chapter 1$/),
 	});
-	await chapterRow.getByRole('link').click();
+	await chapterRow.locator('a[href^="/reader/"]').click();
 	await expect(page).toHaveURL(/\/reader\/[0-9a-f-]{36}\?work=/);
 	await expect(page.getByRole('heading', { level: 1, name: `${title}: Chapter 1` })).toBeVisible();
 }

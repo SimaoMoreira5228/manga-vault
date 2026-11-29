@@ -190,7 +190,7 @@ async function importFrom(remoteUrl: string) {
 							source_id: source?.name ?? '',
 						}}
 						kind={source?.kind}
-						label="IMPORT +"
+						label={item.in_library ? 'IN LIBRARY' : null}
 						onclick={() => importFrom(item.remote_url)}
 					/>
 				{/each}

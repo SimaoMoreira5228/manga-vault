@@ -16,6 +16,7 @@ import IconOpenInNew from '~icons/material-symbols/open-in-new';
 let sources = $state<SourceInfo[]>([]);
 let filter = $state<'all' | WorkKind>('all');
 let loading = $state(true);
+let loadError = $state<string | null>(null);
 
 let repos = $state<StoredRepo[]>([]);
 let repoUrl = $state('');
@@ -36,18 +37,24 @@ $effect(() => {
 });
 
 async function refresh() {
-	const [all, repoList, pluginCatalog] = await Promise.all([
-		api.sources(),
-		api.pluginRepos().catch((cause) => {
-			if (cause instanceof ApiError && cause.status === 403) managedByOperator = true;
-			return [];
-		}),
-		api.pluginCatalog().catch(() => []),
-	]);
-	sources = all;
-	repos = repoList;
-	catalog = pluginCatalog;
-	loading = false;
+	loadError = null;
+	try {
+		const [all, repoList, pluginCatalog] = await Promise.all([
+			api.sources(),
+			api.pluginRepos().catch((cause) => {
+				if (cause instanceof ApiError && cause.status === 403) managedByOperator = true;
+				return [];
+			}),
+			api.pluginCatalog().catch(() => []),
+		]);
+		sources = all;
+		repos = repoList;
+		catalog = pluginCatalog;
+	} catch (cause) {
+		loadError = cause instanceof Error ? cause.message : 'Could not load sources';
+	} finally {
+		loading = false;
+	}
 }
 
 async function addRepo(event: SubmitEvent) {
@@ -85,6 +92,13 @@ async function install(pluginId: string, repoId?: string) {
 }
 
 async function uninstall(pluginId: string) {
+	if (
+		!window.confirm(
+			`Uninstall ${pluginId}? Works from this source stay in your library but cannot refresh.`,
+		)
+	) {
+		return;
+	}
 	busyPlugin = pluginId;
 	pluginError = null;
 	try {
@@ -119,6 +133,10 @@ async function uninstall(pluginId: string) {
 		{/each}
 	</div>
 
+	{#if pluginError}
+		<p class="body-md mt-6 text-error" role="alert">{pluginError}</p>
+	{/if}
+
 	{#if loading}
 		<div class="mt-8">
 			<Skeleton
@@ -127,6 +145,17 @@ async function uninstall(pluginId: string) {
 				label="Loading installed sources"
 				layout="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
 			/>
+		</div>
+	{:else if loadError}
+		<div class="mt-8" role="alert">
+			<p class="body-md text-error">{loadError}</p>
+			<button
+				type="button"
+				class="label-caps mt-3 rounded-card border border-primary/60 px-5 py-2.5 text-primary hover:border-primary"
+				onclick={refresh}
+			>
+				Retry
+			</button>
 		</div>
 	{:else}
 		<div class="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -161,14 +190,16 @@ async function uninstall(pluginId: string) {
 							{source.id}
 						</p>
 						<div class="mt-2 flex items-center gap-3">
-							<button
-								type="button"
-								class="mono-label inline-flex items-center gap-1 text-error uppercase hover:underline disabled:opacity-40"
-								disabled={busyPlugin === source.id}
-								onclick={() => uninstall(source.id)}
-							>
-								Uninstall
-							</button>
+							{#if !managedByOperator}
+								<button
+									type="button"
+									class="mono-label inline-flex items-center gap-1 text-error uppercase hover:underline disabled:opacity-40"
+									disabled={busyPlugin === source.id}
+									onclick={() => uninstall(source.id)}
+								>
+									Uninstall
+								</button>
+							{/if}
 							{#if source.base_url}
 								<a
 									href={source.base_url}
@@ -202,9 +233,6 @@ async function uninstall(pluginId: string) {
 			<p class="body-md mt-1 text-on-surface-variant">
 				Available from the configured repositories below.
 			</p>
-			{#if pluginError}
-				<p class="body-md mt-3 text-error" role="alert">{pluginError}</p>
-			{/if}
 			<ul
 				class="mt-4 divide-y divide-outline-variant/20 rounded-card border border-outline-variant/40 bg-surface-low"
 			>
