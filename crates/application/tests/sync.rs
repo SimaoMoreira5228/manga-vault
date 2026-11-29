@@ -65,6 +65,7 @@ fn sample_state() -> SyncState {
 			work: work.clone(),
 			chapters: vec![chapter.clone()],
 		}],
+		categories: vec![],
 		entries: vec![LibraryEntry {
 			id: Uuid::now_v7(),
 			user_id: Uuid::now_v7(),
@@ -514,6 +515,45 @@ async fn bulk_unread_and_re_read_round_trip() {
 		.await
 		.unwrap();
 	assert_eq!(origin.read_chapter_ids(owner.id, base.work_id).await.unwrap().len(), 2);
+
+	std::fs::remove_dir_all(&root).ok();
+}
+
+#[tokio::test]
+async fn categories_travel_and_assignments_follow_them() {
+	let root = std::env::temp_dir().join(format!("mv-sync-cat-{}", std::process::id()));
+	std::fs::create_dir_all(root.join("a")).unwrap();
+	std::fs::create_dir_all(root.join("b")).unwrap();
+
+	let origin = vault(&root.join("a")).await;
+	let target = vault(&root.join("b")).await;
+	let owner = origin.ensure_local_profile().await.unwrap();
+	let linked = target.ensure_local_profile().await.unwrap();
+
+	let seeded = sample_state();
+	let work_id = seeded.works[0].work.id;
+	origin.apply_sync_state(owner.id, seeded).await.unwrap();
+	let category = origin.create_category(owner.id, "Favourites").await.unwrap();
+	let (entry, _) = origin.library(owner.id).await.unwrap().remove(0);
+	origin
+		.set_entry_category(owner.id, entry.id, Some(category.id))
+		.await
+		.unwrap();
+
+	target.create_category(linked.id, "favourites").await.unwrap();
+	let state = origin.export_sync_state(owner.id).await.unwrap();
+	assert_eq!(state.categories.len(), 1);
+
+	let report = target.apply_sync_state(linked.id, state).await.unwrap();
+	assert_eq!(report.categories_added, 0, "a category with the same name is reused");
+
+	let categories = target.categories(linked.id).await.unwrap();
+	assert_eq!(categories.len(), 1);
+	let applied = target.library(linked.id).await.unwrap();
+	assert_eq!(
+		applied.iter().find(|(e, _)| e.work_id == work_id).unwrap().0.category_id,
+		Some(categories[0].id)
+	);
 
 	std::fs::remove_dir_all(&root).ok();
 }

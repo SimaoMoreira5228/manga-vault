@@ -75,6 +75,7 @@ async fn seeded(tag: &str) -> Fixture {
 					work: work.clone(),
 					chapters: chapters.clone(),
 				}],
+				categories: vec![],
 				entries: vec![domain::LibraryEntry {
 					id: Uuid::now_v7(),
 					user_id: user,
@@ -114,6 +115,7 @@ fn state_with_positions(positions: Vec<ReadingPosition>) -> SyncState {
 	SyncState {
 		sources: vec![],
 		works: vec![],
+		categories: vec![],
 		entries: vec![],
 		progress: vec![],
 		positions,

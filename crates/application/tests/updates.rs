@@ -73,6 +73,7 @@ async fn seeded_vault(tag: &str, late_chapters: usize) -> (Vault, Uuid, Vec<Uuid
 					work: work.clone(),
 					chapters,
 				}],
+				categories: vec![],
 				entries: vec![domain::LibraryEntry {
 					id: Uuid::now_v7(),
 					user_id: user,
