@@ -188,6 +188,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: windows
+          cache-on-failure: true
 
       - name: Build bundle
         working-directory: clients/flutter
