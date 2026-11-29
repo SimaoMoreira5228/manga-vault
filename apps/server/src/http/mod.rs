@@ -9,7 +9,7 @@ mod glossary_handlers;
 pub mod image_store;
 mod library_handlers;
 mod migration_handlers;
-mod opds_handlers;
+mod opds;
 mod plugin_handlers;
 pub mod proxy_handler;
 pub mod proxy_quota;
@@ -45,7 +45,17 @@ pub fn router(state: AppState) -> Router {
 		.route("/api/proxy", get(proxy_handler::proxy))
 		.route("/api/me/backup", get(backup_handlers::export_backup))
 		.route("/api/me/backup/import", post(backup_handlers::import_backup))
-		.route("/opds/catalog", get(opds_handlers::catalog))
+		.route("/opds", get(opds::root))
+		.route("/opds/opensearch.xml", get(opds::opensearch))
+		.route("/opds/library", get(opds::library))
+		.route("/opds/categories", get(opds::categories))
+		.route("/opds/updates", get(opds::updates))
+		.route("/opds/continue", get(opds::continue_reading))
+		.route("/opds/works/{work_id}", get(opds::work))
+		.route("/opds/works/{work_id}/cover", get(opds::cover))
+		.route("/opds/chapters/{chapter_id}", get(opds::chapter))
+		.route("/opds/chapters/{chapter_id}/pages/{index}", get(opds::page))
+		.route("/opds/chapters/{chapter_id}/content", get(opds::content))
 		.route(
 			"/api/me/sessions",
 			get(auth_handlers::list_sessions).delete(auth_handlers::logout_everywhere),

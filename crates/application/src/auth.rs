@@ -27,6 +27,26 @@ impl Vault {
 		self.open_session(user.id, device_label).await
 	}
 
+	pub async fn verify_credentials(&self, username: &str, password: &str) -> VaultResult<domain::User> {
+		if let Some(retry_at) = self.login_throttle.blocked_until(username) {
+			let retry_after = (retry_at - chrono::Utc::now()).to_std().unwrap_or_default();
+			return Err(VaultError::TooManyAttempts { retry_after });
+		}
+
+		let Some(user) = self.db.get_user_by_username(username).await? else {
+			verify_password(password, crate::registration::decoy_hash());
+			self.record_failed_login(username);
+			return Err(VaultError::BadCredentials);
+		};
+		if !verify_password(password, &user.password_hash) {
+			self.record_failed_login(username);
+			return Err(VaultError::BadCredentials);
+		}
+
+		self.login_throttle.clear(username);
+		Ok(user)
+	}
+
 	fn record_failed_login(&self, username: &str) {
 		if let Some(retry_at) = self.login_throttle.record_failure(username) {
 			tracing::warn!(%username, %retry_at, "login locked after repeated failures");

@@ -102,3 +102,75 @@ async fn a_guessable_secret_key_stops_the_deployment_before_it_serves_anything()
 		"the failure says how to fix it: {stderr}"
 	);
 }
+
+async fn boot(tag: &str) -> BootedServer {
+	let (mut command, dir, addr) = command(tag);
+	let log = std::fs::File::create(dir.join("stderr.log")).unwrap();
+	let child = command.stdout(Stdio::null()).stderr(Stdio::from(log)).spawn().unwrap();
+	let server = BootedServer { child, dir, addr };
+	wait_until_serving(&server).await;
+	server
+}
+
+#[tokio::test]
+async fn opds_asks_for_basic_credentials_and_serves_the_library_to_a_reader_app() {
+	let server = boot("opds").await;
+	let base = format!("http://{}", server.addr);
+	let client = reqwest::Client::new();
+	let registered = client
+		.post(format!("{base}/api/auth/register"))
+		.json(&serde_json::json!({ "username": "reader", "password": "correct horse battery" }))
+		.send()
+		.await
+		.unwrap();
+	assert!(registered.status().is_success());
+
+	let anonymous = client.get(format!("{base}/opds")).send().await.unwrap();
+	assert_eq!(anonymous.status(), 401);
+	let challenge = anonymous.headers()["www-authenticate"].to_str().unwrap().to_owned();
+	assert!(challenge.starts_with("Basic realm="), "{challenge}");
+
+	let wrong = client
+		.get(format!("{base}/opds"))
+		.basic_auth("reader", Some("wrong password"))
+		.send()
+		.await
+		.unwrap();
+	assert_eq!(wrong.status(), 401);
+
+	let root = client
+		.get(format!("{base}/opds"))
+		.basic_auth("reader", Some("correct horse battery"))
+		.send()
+		.await
+		.unwrap();
+	assert_eq!(root.status(), 200);
+	assert!(root.headers()["content-type"].to_str().unwrap().contains("kind=navigation"));
+	let xml = root.text().await.unwrap();
+	for expected in ["Library", "Continue reading", "New chapters", "Categories", "opensearch.xml"] {
+		assert!(xml.contains(expected), "the root feed lacks `{expected}`: {xml}");
+	}
+
+	let library = client
+		.get(format!("{base}/opds/library"))
+		.basic_auth("reader", Some("correct horse battery"))
+		.send()
+		.await
+		.unwrap();
+	assert_eq!(library.status(), 200);
+	assert!(
+		library.headers()["content-type"]
+			.to_str()
+			.unwrap()
+			.contains("kind=acquisition")
+	);
+	assert!(library.text().await.unwrap().ends_with("</feed>"));
+
+	let search = client
+		.get(format!("{base}/opds/opensearch.xml"))
+		.basic_auth("reader", Some("correct horse battery"))
+		.send()
+		.await
+		.unwrap();
+	assert!(search.text().await.unwrap().contains("/opds/library?q={searchTerms}"));
+}

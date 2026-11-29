@@ -121,6 +121,13 @@ impl Vault {
 		Ok((work, chapters))
 	}
 
+	pub async fn chapter(&self, chapter_id: ChapterId) -> VaultResult<Chapter> {
+		self.db
+			.get_chapter(chapter_id)
+			.await?
+			.ok_or(VaultError::NotFound("chapter", chapter_id.to_string()))
+	}
+
 	pub async fn chapter_content(&self, chapter_id: ChapterId) -> VaultResult<domain::ChapterContent> {
 		let chapter = self
 			.db

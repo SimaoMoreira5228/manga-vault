@@ -159,13 +159,22 @@ pub async fn proxy(
 	auth: crate::http::auth_extractor::Authenticated,
 	Query(query): Query<ProxyQuery>,
 ) -> Result<Response, ApiError> {
-	if let Err(retry_after) = state.proxy_quota.charge(auth.user.id) {
+	serve_image(&state, auth.user.id, &query.url, query.referer.as_deref()).await
+}
+
+pub async fn serve_image(
+	state: &AppState,
+	user_id: uuid::Uuid,
+	url: &str,
+	referer: Option<&str>,
+) -> Result<Response, ApiError> {
+	if let Err(retry_after) = state.proxy_quota.charge(user_id) {
 		return Ok(crate::http::error::too_many_requests(
 			retry_after,
 			format!("proxy request quota exceeded; retry in {}s", retry_after.as_secs().max(1)),
 		));
 	}
-	let target = normalize_target(Url::parse(&query.url).map_err(|_| ApiError {
+	let target = normalize_target(Url::parse(url).map_err(|_| ApiError {
 		status: axum::http::StatusCode::BAD_REQUEST,
 		code: crate::http::error::ErrorCode::BadRequest,
 		message: "invalid url".into(),
@@ -185,7 +194,7 @@ pub async fn proxy(
 		});
 	}
 
-	let referer = plugin_referer(&state, query.referer.as_deref()).ok_or_else(|| ApiError {
+	let referer = plugin_referer(state, referer).ok_or_else(|| ApiError {
 		status: axum::http::StatusCode::BAD_REQUEST,
 		code: crate::http::error::ErrorCode::BadRequest,
 		message: "no plugin referer matches the request".into(),
