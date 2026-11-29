@@ -1,0 +1,231 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark the release as a pre-release
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+      build_number: ${{ steps.next.outputs.build_number }}
+      previous_tag: ${{ steps.next.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute the next CalVer version
+        id: next
+        run: |
+          year=$(date -u +%Y)
+          month=$(date -u +%-m)
+          prefix="v${year}.${month}."
+
+          last=$(git tag --list "${prefix}*" | sed "s/^${prefix}//" | grep -E '^[0-9]+$' | sort -n | tail -n 1)
+          micro=$(( ${last:--1} + 1 ))
+
+          version="${year}.${month}.${micro}"
+          build_number=$(( year * 10000 + month * 100 + micro ))
+          previous_tag=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${version}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${build_number}" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=${previous_tag}" >> "$GITHUB_OUTPUT"
+
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    env:
+      CORE_FFI_PROFILE: release
+      CORE_FFI_ABIS: arm64-v8a
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - name: Use the release key when one is configured
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No release key configured, the APK is signed with the debug key."
+            exit 0
+          fi
+
+          echo "$KEYSTORE_BASE64" | base64 -d > clients/flutter/android/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > clients/flutter/android/key.properties
+
+      - name: Build APK
+        working-directory: clients/flutter
+        run: |
+          flutter pub get
+          flutter build apk --release \
+            --target-platform android-arm64 \
+            --build-name "${{ needs.version.outputs.version }}" \
+            --build-number "${{ needs.version.outputs.build_number }}"
+
+      - name: Name the artifact
+        run: |
+          mkdir -p dist
+          cp clients/flutter/build/app/outputs/flutter-apk/app-release.apk \
+            "dist/manga-vault-${{ needs.version.outputs.version }}-android-arm64.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*
+
+  linux:
+    needs: [version, checks]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libssl-dev
+
+      - name: Build bundle
+        working-directory: clients/flutter
+        run: |
+          flutter pub get
+          flutter build linux --release \
+            --build-name "${{ needs.version.outputs.version }}" \
+            --build-number "${{ needs.version.outputs.build_number }}"
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          tar -czf "dist/manga-vault-${{ needs.version.outputs.version }}-linux-x64.tar.gz" \
+            -C clients/flutter/build/linux/x64/release/bundle .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  windows:
+    needs: [version, checks]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: windows
+
+      - name: Build bundle
+        working-directory: clients/flutter
+        shell: bash
+        run: |
+          flutter pub get
+          flutter build windows --release \
+            --build-name "${{ needs.version.outputs.version }}" \
+            --build-number "${{ needs.version.outputs.build_number }}"
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive `
+            -Path clients/flutter/build/windows/x64/runner/Release/* `
+            -DestinationPath "dist/manga-vault-${{ needs.version.outputs.version }}-windows-x64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  publish:
+    needs: [version, android, linux, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum * > SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          if [ "${{ inputs.prerelease }}" = "true" ]; then
+            flags="--prerelease"
+          fi
+
+          notes_start=""
+          if [ -n "${{ needs.version.outputs.previous_tag }}" ]; then
+            notes_start="--notes-start-tag ${{ needs.version.outputs.previous_tag }}"
+          fi
+
+          gh release create "${{ needs.version.outputs.tag }}" artifacts/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${{ needs.version.outputs.version }}" \
+            --generate-notes $notes_start $flags

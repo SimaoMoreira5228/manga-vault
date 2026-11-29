@@ -2,9 +2,14 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
-    branches: [main]
+    branches: [master]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -67,4 +72,8 @@ jobs:
 
       - name: Analyze
         run: flutter analyze
+        working-directory: clients/flutter
+
+      - name: Test
+        run: flutter test
         working-directory: clients/flutter

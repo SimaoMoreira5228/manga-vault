@@ -16,7 +16,7 @@ A manga and web novel aggregator that works everywhere, desktop, mobile, and bro
 
 ## Desktop and mobile apps
 
-Download from [Releases](https://github.com/Dewn5228/manga-vault/releases) — Linux, macOS, Windows, Android, iOS.
+Download from [Releases](https://github.com/SimaoMoreira5228/manga-vault/releases): an Android APK (arm64), a Linux bundle and a Windows zip. Releases are unsigned: Android uses the debug key, so it asks you to allow installs from the browser and updating between releases may need an uninstall first, and Windows may show a SmartScreen warning. macOS and iOS builds are not published yet.
 
 In **local mode** (default), the app runs entirely on your device. SQLite on disk, no login, no server process, no network calls unless you import a work. Install plugins, build your library, read offline, it all works without an internet connection.
 
