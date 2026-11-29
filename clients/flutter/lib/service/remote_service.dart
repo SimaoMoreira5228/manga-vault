@@ -96,13 +96,14 @@ class RemoteService implements VaultService {
     required String newPassword,
   }) async =>
       (await _send(
-        'POST',
-        '/api/me/password',
-        body: jsonEncode({
-          'current_password': currentPassword,
-          'new_password': newPassword,
-        }),
-      ))['revoked_sessions'] as int;
+            'POST',
+            '/api/me/password',
+            body: jsonEncode({
+              'current_password': currentPassword,
+              'new_password': newPassword,
+            }),
+          ))['revoked_sessions']
+          as int;
 
   Future<dynamic> _send(
     String method,
@@ -316,7 +317,10 @@ class RemoteService implements VaultService {
 
   @override
   Future<UpdatesFeed> updates({int offset = 0, int limit = pageSize}) async {
-    final payload = await _send('GET', '/api/me/updates?offset=$offset&limit=$limit');
+    final payload = await _send(
+      'GET',
+      '/api/me/updates?offset=$offset&limit=$limit',
+    );
     return UpdatesFeed(
       items: [
         for (final row in payload['items'] as List)
@@ -589,6 +593,16 @@ class RemoteService implements VaultService {
   @override
   Future<void> applySyncState(Map<String, dynamic> state) =>
       _send('POST', '/api/sync/apply', body: jsonEncode(state));
+
+  @override
+  bool get supportsBrowserVerification => false;
+
+  @override
+  Future<void> storeSiteSession({
+    required String host,
+    required String cookies,
+    required String userAgent,
+  }) async => throw UnsupportedError('the server solves browser checks itself');
 
   @override
   bool get supportsDownloads => false;

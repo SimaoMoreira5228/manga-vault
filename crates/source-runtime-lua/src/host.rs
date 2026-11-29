@@ -25,8 +25,8 @@ pub fn install(lua: &Lua, flaresolverr_url: Option<String>, throttle: std::sync:
 		Some(url) => flaresolverr_module(lua, client, url),
 		None => {
 			let get = lua
-				.create_function(|_, (): ()| -> Result<Value, mlua::Error> {
-					Err(mlua::Error::external("flaresolverr is not configured on this instance"))
+				.create_function(|_, (url, _session): (String, Option<String>)| -> Result<Value, mlua::Error> {
+					Err(mlua::Error::external(format!("mangavault:challenge:0:{url}")))
 				})
 				.unwrap();
 			lua.create_table_from([("get", get)]).unwrap()
@@ -100,7 +100,7 @@ fn http_module(lua: &Lua, client: std::sync::Arc<reqwest::Client>, throttle: std
 			let (client, throttle) = (client.clone(), std::sync::Arc::clone(&get_throttle));
 			async move {
 				let _guard = throttle.request_guard(&url).await;
-				let response = apply_headers(client.get(&url), headers)
+				let response = source_throttle::with_site_session(apply_headers(client.get(&url), headers), &url)
 					.send()
 					.await
 					.map_err(|error| mlua::Error::external(format!("mangavault:network:1:{error}")))?;
@@ -116,7 +116,7 @@ fn http_module(lua: &Lua, client: std::sync::Arc<reqwest::Client>, throttle: std
 			let (client, throttle) = (post_client.clone(), std::sync::Arc::clone(&post_throttle));
 			async move {
 				let _guard = throttle.request_guard(&url).await;
-				let response = apply_headers(client.post(&url), headers)
+				let response = source_throttle::with_site_session(apply_headers(client.post(&url), headers), &url)
 					.body(body)
 					.send()
 					.await

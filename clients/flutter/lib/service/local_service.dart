@@ -1,5 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'app_prefs.dart';
+import 'browser_verification.dart';
 import 'vault_service.dart';
 
 class LocalService implements VaultService {
@@ -21,25 +24,36 @@ class LocalService implements VaultService {
     required String sourceId,
     required String query,
     required int page,
-  }) => _vault.searchSource(sourceId: sourceId, query: query, page: page);
+  }) => runVerified(
+    () => _vault.searchSource(sourceId: sourceId, query: query, page: page),
+    prompt: false,
+  );
 
   @override
   Future<List<WorkSummary>> latestSource({
     required String sourceId,
     required int page,
-  }) => _vault.latestSource(sourceId: sourceId, page: page);
+  }) => runVerified(
+    () => _vault.latestSource(sourceId: sourceId, page: page),
+    prompt: false,
+  );
 
   @override
   Future<List<WorkSummary>> trendingSource({
     required String sourceId,
     required int page,
-  }) => _vault.trendingSource(sourceId: sourceId, page: page);
+  }) => runVerified(
+    () => _vault.trendingSource(sourceId: sourceId, page: page),
+    prompt: false,
+  );
 
   @override
   Future<WorkDetails> importWork({
     required String sourceId,
     required String remoteUrl,
-  }) => _vault.importWork(sourceId: sourceId, remoteUrl: remoteUrl);
+  }) => runVerified(
+    () => _vault.importWork(sourceId: sourceId, remoteUrl: remoteUrl),
+  );
 
   @override
   Future<WorkDetails> getWork({required String workId}) =>
@@ -47,7 +61,7 @@ class LocalService implements VaultService {
 
   @override
   Future<ChapterBody> chapterContent({required String chapterId}) =>
-      _vault.chapterContent(chapterId: chapterId);
+      runVerified(() => _vault.chapterContent(chapterId: chapterId));
 
   @override
   Future<void> addToLibrary({required String workId}) =>
@@ -224,7 +238,40 @@ class LocalService implements VaultService {
 
   @override
   Future<void> refreshWork({required String workId}) =>
-      _vault.refreshWork(workId: workId);
+      runVerified(() => _vault.refreshWork(workId: workId));
+
+  @override
+  bool get supportsBrowserVerification =>
+      Platform.isAndroid ||
+      Platform.isIOS ||
+      Platform.isMacOS ||
+      Platform.isWindows;
+
+  @override
+  Future<void> storeSiteSession({
+    required String host,
+    required String cookies,
+    required String userAgent,
+  }) async {
+    await _vault.setSiteSession(
+      host: host,
+      cookies: cookies,
+      userAgent: userAgent,
+    );
+    final prefs = await AppPrefs.instance();
+    await prefs.setSiteSession(host, cookies, userAgent);
+  }
+
+  static Future<void> restoreSiteSessions(LocalVault vault) async {
+    final prefs = await AppPrefs.instance();
+    for (final entry in prefs.siteSessions.entries) {
+      await vault.setSiteSession(
+        host: entry.key,
+        cookies: entry.value['cookies'] ?? '',
+        userAgent: entry.value['userAgent'] ?? '',
+      );
+    }
+  }
 
   @override
   bool get supportsDownloads => true;
@@ -282,7 +329,7 @@ class LocalService implements VaultService {
 
   @override
   Future<void> downloadChapter({required String chapterId}) =>
-      _vault.downloadChapter(chapterId: chapterId);
+      runVerified(() => _vault.downloadChapter(chapterId: chapterId));
 
   @override
   Future<void> removeDownload({required String chapterId}) =>

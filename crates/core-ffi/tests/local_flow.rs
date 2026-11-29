@@ -56,7 +56,7 @@ async fn local_mode_imports_reads_and_tracks() {
 	let bundle = bundle_dir("flowtest");
 	std::fs::rename(&bundle, plugins.join("flowtest")).unwrap();
 
-	let vault = local::start(data.to_string_lossy().into(), plugins.to_string_lossy().into())
+	let vault = local::start(data.to_string_lossy().into(), plugins.to_string_lossy().into(), None)
 		.await
 		.expect("start");
 
@@ -182,7 +182,14 @@ async fn local_mode_imports_reads_and_tracks() {
 
 	let imported_id = imported.id.clone();
 	vault.remove_from_library(imported_id.clone()).await.unwrap();
-	assert!(vault.list_library(None, Some(200), no_filter()).await.unwrap().items.is_empty());
+	assert!(
+		vault
+			.list_library(None, Some(200), no_filter())
+			.await
+			.unwrap()
+			.items
+			.is_empty()
+	);
 
 	let mut vault = vault;
 	let profiles = vault.profiles().await.unwrap();
@@ -270,7 +277,12 @@ async fn local_mode_imports_reads_and_tracks() {
 
 	vault.select_profile(profiles[0].id.clone(), None).await.unwrap();
 	assert!(
-		vault.list_library(None, Some(200), no_filter()).await.unwrap().items.is_empty(),
+		vault
+			.list_library(None, Some(200), no_filter())
+			.await
+			.unwrap()
+			.items
+			.is_empty(),
 		"each profile scopes its own library"
 	);
 

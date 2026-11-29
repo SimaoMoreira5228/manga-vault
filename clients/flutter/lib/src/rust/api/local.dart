@@ -14,9 +14,11 @@ part 'local.freezed.dart';
 Future<LocalVault> start({
   required String dataDir,
   required String pluginsDir,
+  String? flaresolverrUrl,
 }) => RustLib.instance.api.crateApiLocalStart(
   dataDir: dataDir,
   pluginsDir: pluginsDir,
+  flaresolverrUrl: flaresolverrUrl,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LocalVault>>
@@ -35,6 +37,8 @@ abstract class LocalVault implements RustOpaqueInterface {
   Future<ChapterBody> chapterContent({required String chapterId});
 
   Future<bool> clearPosition({required String chapterId});
+
+  Future<void> clearSiteSession({required String host});
 
   Future<void> clearTranslationProvider();
 
@@ -134,6 +138,12 @@ abstract class LocalVault implements RustOpaqueInterface {
   Future<void> selectProfile({required String id, String? pin});
 
   Future<void> setEntryCategory({required String entryId, String? categoryId});
+
+  Future<void> setSiteSession({
+    required String host,
+    required String cookies,
+    required String userAgent,
+  });
 
   Future<void> setTranslationProvider({
     String? providerBaseUrl,

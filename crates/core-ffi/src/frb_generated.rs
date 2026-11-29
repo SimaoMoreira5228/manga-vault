@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
 	default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1521293282;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -572576133;
 
 // Section: executor
 
@@ -320,6 +320,50 @@ fn wire__crate__api__local__LocalVault_clear_position_impl(
 					})()
 					.await,
 				)
+			}
+		},
+	)
+}
+fn wire__crate__api__local__LocalVault_clear_site_session_impl(
+	port_: flutter_rust_bridge::for_generated::MessagePort,
+	ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+	rust_vec_len_: i32,
+	data_len_: i32,
+) {
+	FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+		flutter_rust_bridge::for_generated::TaskInfo {
+			debug_name: "LocalVault_clear_site_session",
+			port: Some(port_),
+			mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+		},
+		move || {
+			let message = unsafe {
+				flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+			};
+			let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+			let api_that = <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LocalVault>>>::sse_decode(
+				&mut deserializer,
+			);
+			let api_host = <String>::sse_decode(&mut deserializer);
+			deserializer.end();
+			move |context| {
+				transform_result_sse::<_, ()>((move || {
+					let mut api_that_guard = None;
+					let decode_indices_ = flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+						flutter_rust_bridge::for_generated::LockableOrderInfo::new(&api_that, 0, false),
+					]);
+					for i in decode_indices_ {
+						match i {
+							0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+							_ => unreachable!(),
+						}
+					}
+					let api_that_guard = api_that_guard.unwrap();
+					let output_ok = Ok::<_, ()>({
+						crate::api::local::LocalVault::clear_site_session(&*api_that_guard, api_host);
+					})?;
+					std::result::Result::Ok(output_ok)
+				})())
 			}
 		},
 	)
@@ -2075,6 +2119,57 @@ fn wire__crate__api__local__LocalVault_set_entry_category_impl(
 		},
 	)
 }
+fn wire__crate__api__local__LocalVault_set_site_session_impl(
+	port_: flutter_rust_bridge::for_generated::MessagePort,
+	ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+	rust_vec_len_: i32,
+	data_len_: i32,
+) {
+	FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+		flutter_rust_bridge::for_generated::TaskInfo {
+			debug_name: "LocalVault_set_site_session",
+			port: Some(port_),
+			mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+		},
+		move || {
+			let message = unsafe {
+				flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_)
+			};
+			let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+			let api_that = <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<LocalVault>>>::sse_decode(
+				&mut deserializer,
+			);
+			let api_host = <String>::sse_decode(&mut deserializer);
+			let api_cookies = <String>::sse_decode(&mut deserializer);
+			let api_user_agent = <String>::sse_decode(&mut deserializer);
+			deserializer.end();
+			move |context| {
+				transform_result_sse::<_, ()>((move || {
+					let mut api_that_guard = None;
+					let decode_indices_ = flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+						flutter_rust_bridge::for_generated::LockableOrderInfo::new(&api_that, 0, false),
+					]);
+					for i in decode_indices_ {
+						match i {
+							0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+							_ => unreachable!(),
+						}
+					}
+					let api_that_guard = api_that_guard.unwrap();
+					let output_ok = Ok::<_, ()>({
+						crate::api::local::LocalVault::set_site_session(
+							&*api_that_guard,
+							api_host,
+							api_cookies,
+							api_user_agent,
+						);
+					})?;
+					std::result::Result::Ok(output_ok)
+				})())
+			}
+		},
+	)
+}
 fn wire__crate__api__local__LocalVault_set_translation_provider_impl(
 	port_: flutter_rust_bridge::for_generated::MessagePort,
 	ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2431,11 +2526,13 @@ fn wire__crate__api__local__start_impl(
 			let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
 			let api_data_dir = <String>::sse_decode(&mut deserializer);
 			let api_plugins_dir = <String>::sse_decode(&mut deserializer);
+			let api_flaresolverr_url = <Option<String>>::sse_decode(&mut deserializer);
 			deserializer.end();
 			move |context| async move {
 				transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
 					(move || async move {
-						let output_ok = crate::api::local::start(api_data_dir, api_plugins_dir).await?;
+						let output_ok =
+							crate::api::local::start(api_data_dir, api_plugins_dir, api_flaresolverr_url).await?;
 						std::result::Result::Ok(output_ok)
 					})()
 					.await,
@@ -3123,52 +3220,54 @@ fn pde_ffi_dispatcher_primary_impl(
 		4 => wire__crate__api__local__LocalVault_apply_sync_state_impl(port, ptr, rust_vec_len, data_len),
 		5 => wire__crate__api__local__LocalVault_chapter_content_impl(port, ptr, rust_vec_len, data_len),
 		6 => wire__crate__api__local__LocalVault_clear_position_impl(port, ptr, rust_vec_len, data_len),
-		7 => wire__crate__api__local__LocalVault_clear_translation_provider_impl(port, ptr, rust_vec_len, data_len),
-		8 => wire__crate__api__local__LocalVault_continue_reading_impl(port, ptr, rust_vec_len, data_len),
-		9 => wire__crate__api__local__LocalVault_create_category_impl(port, ptr, rust_vec_len, data_len),
-		10 => wire__crate__api__local__LocalVault_create_glossary_entry_impl(port, ptr, rust_vec_len, data_len),
-		11 => wire__crate__api__local__LocalVault_create_profile_impl(port, ptr, rust_vec_len, data_len),
-		12 => wire__crate__api__local__LocalVault_delete_category_impl(port, ptr, rust_vec_len, data_len),
-		13 => wire__crate__api__local__LocalVault_download_chapter_impl(port, ptr, rust_vec_len, data_len),
-		14 => wire__crate__api__local__LocalVault_downloaded_chapters_impl(port, ptr, rust_vec_len, data_len),
-		15 => wire__crate__api__local__LocalVault_export_backup_impl(port, ptr, rust_vec_len, data_len),
-		16 => wire__crate__api__local__LocalVault_export_sync_state_impl(port, ptr, rust_vec_len, data_len),
-		17 => wire__crate__api__local__LocalVault_get_work_impl(port, ptr, rust_vec_len, data_len),
-		18 => wire__crate__api__local__LocalVault_glossary_for_language_impl(port, ptr, rust_vec_len, data_len),
-		19 => wire__crate__api__local__LocalVault_history_impl(port, ptr, rust_vec_len, data_len),
-		20 => wire__crate__api__local__LocalVault_import_backup_impl(port, ptr, rust_vec_len, data_len),
-		21 => wire__crate__api__local__LocalVault_import_work_impl(port, ptr, rust_vec_len, data_len),
-		22 => wire__crate__api__local__LocalVault_install_plugin_impl(port, ptr, rust_vec_len, data_len),
-		23 => wire__crate__api__local__LocalVault_latest_source_impl(port, ptr, rust_vec_len, data_len),
-		24 => wire__crate__api__local__LocalVault_library_overview_impl(port, ptr, rust_vec_len, data_len),
-		25 => wire__crate__api__local__LocalVault_list_categories_impl(port, ptr, rust_vec_len, data_len),
-		26 => wire__crate__api__local__LocalVault_list_library_impl(port, ptr, rust_vec_len, data_len),
-		27 => wire__crate__api__local__LocalVault_list_sources_impl(port, ptr, rust_vec_len, data_len),
-		28 => wire__crate__api__local__LocalVault_mark_chapters_impl(port, ptr, rust_vec_len, data_len),
-		29 => wire__crate__api__local__LocalVault_mark_read_impl(port, ptr, rust_vec_len, data_len),
-		30 => wire__crate__api__local__LocalVault_mark_unread_impl(port, ptr, rust_vec_len, data_len),
-		31 => wire__crate__api__local__LocalVault_plugin_catalog_impl(port, ptr, rust_vec_len, data_len),
-		32 => wire__crate__api__local__LocalVault_plugin_repos_impl(port, ptr, rust_vec_len, data_len),
-		33 => wire__crate__api__local__LocalVault_positions_for_work_impl(port, ptr, rust_vec_len, data_len),
-		34 => wire__crate__api__local__LocalVault_profiles_impl(port, ptr, rust_vec_len, data_len),
-		35 => wire__crate__api__local__LocalVault_read_chapters_impl(port, ptr, rust_vec_len, data_len),
-		36 => wire__crate__api__local__LocalVault_reading_stats_impl(port, ptr, rust_vec_len, data_len),
-		37 => wire__crate__api__local__LocalVault_refresh_work_impl(port, ptr, rust_vec_len, data_len),
-		38 => wire__crate__api__local__LocalVault_remove_download_impl(port, ptr, rust_vec_len, data_len),
-		39 => wire__crate__api__local__LocalVault_remove_from_library_impl(port, ptr, rust_vec_len, data_len),
-		40 => wire__crate__api__local__LocalVault_remove_plugin_repo_impl(port, ptr, rust_vec_len, data_len),
-		41 => wire__crate__api__local__LocalVault_save_position_impl(port, ptr, rust_vec_len, data_len),
-		42 => wire__crate__api__local__LocalVault_search_source_impl(port, ptr, rust_vec_len, data_len),
-		43 => wire__crate__api__local__LocalVault_select_profile_impl(port, ptr, rust_vec_len, data_len),
-		44 => wire__crate__api__local__LocalVault_set_entry_category_impl(port, ptr, rust_vec_len, data_len),
-		45 => wire__crate__api__local__LocalVault_set_translation_provider_impl(port, ptr, rust_vec_len, data_len),
-		46 => wire__crate__api__local__LocalVault_toggle_glossary_vote_impl(port, ptr, rust_vec_len, data_len),
-		47 => wire__crate__api__local__LocalVault_translate_chapter_impl(port, ptr, rust_vec_len, data_len),
-		48 => wire__crate__api__local__LocalVault_translation_mode_impl(port, ptr, rust_vec_len, data_len),
-		49 => wire__crate__api__local__LocalVault_trending_source_impl(port, ptr, rust_vec_len, data_len),
-		50 => wire__crate__api__local__LocalVault_uninstall_plugin_impl(port, ptr, rust_vec_len, data_len),
-		51 => wire__crate__api__local__LocalVault_updates_impl(port, ptr, rust_vec_len, data_len),
-		52 => wire__crate__api__local__start_impl(port, ptr, rust_vec_len, data_len),
+		7 => wire__crate__api__local__LocalVault_clear_site_session_impl(port, ptr, rust_vec_len, data_len),
+		8 => wire__crate__api__local__LocalVault_clear_translation_provider_impl(port, ptr, rust_vec_len, data_len),
+		9 => wire__crate__api__local__LocalVault_continue_reading_impl(port, ptr, rust_vec_len, data_len),
+		10 => wire__crate__api__local__LocalVault_create_category_impl(port, ptr, rust_vec_len, data_len),
+		11 => wire__crate__api__local__LocalVault_create_glossary_entry_impl(port, ptr, rust_vec_len, data_len),
+		12 => wire__crate__api__local__LocalVault_create_profile_impl(port, ptr, rust_vec_len, data_len),
+		13 => wire__crate__api__local__LocalVault_delete_category_impl(port, ptr, rust_vec_len, data_len),
+		14 => wire__crate__api__local__LocalVault_download_chapter_impl(port, ptr, rust_vec_len, data_len),
+		15 => wire__crate__api__local__LocalVault_downloaded_chapters_impl(port, ptr, rust_vec_len, data_len),
+		16 => wire__crate__api__local__LocalVault_export_backup_impl(port, ptr, rust_vec_len, data_len),
+		17 => wire__crate__api__local__LocalVault_export_sync_state_impl(port, ptr, rust_vec_len, data_len),
+		18 => wire__crate__api__local__LocalVault_get_work_impl(port, ptr, rust_vec_len, data_len),
+		19 => wire__crate__api__local__LocalVault_glossary_for_language_impl(port, ptr, rust_vec_len, data_len),
+		20 => wire__crate__api__local__LocalVault_history_impl(port, ptr, rust_vec_len, data_len),
+		21 => wire__crate__api__local__LocalVault_import_backup_impl(port, ptr, rust_vec_len, data_len),
+		22 => wire__crate__api__local__LocalVault_import_work_impl(port, ptr, rust_vec_len, data_len),
+		23 => wire__crate__api__local__LocalVault_install_plugin_impl(port, ptr, rust_vec_len, data_len),
+		24 => wire__crate__api__local__LocalVault_latest_source_impl(port, ptr, rust_vec_len, data_len),
+		25 => wire__crate__api__local__LocalVault_library_overview_impl(port, ptr, rust_vec_len, data_len),
+		26 => wire__crate__api__local__LocalVault_list_categories_impl(port, ptr, rust_vec_len, data_len),
+		27 => wire__crate__api__local__LocalVault_list_library_impl(port, ptr, rust_vec_len, data_len),
+		28 => wire__crate__api__local__LocalVault_list_sources_impl(port, ptr, rust_vec_len, data_len),
+		29 => wire__crate__api__local__LocalVault_mark_chapters_impl(port, ptr, rust_vec_len, data_len),
+		30 => wire__crate__api__local__LocalVault_mark_read_impl(port, ptr, rust_vec_len, data_len),
+		31 => wire__crate__api__local__LocalVault_mark_unread_impl(port, ptr, rust_vec_len, data_len),
+		32 => wire__crate__api__local__LocalVault_plugin_catalog_impl(port, ptr, rust_vec_len, data_len),
+		33 => wire__crate__api__local__LocalVault_plugin_repos_impl(port, ptr, rust_vec_len, data_len),
+		34 => wire__crate__api__local__LocalVault_positions_for_work_impl(port, ptr, rust_vec_len, data_len),
+		35 => wire__crate__api__local__LocalVault_profiles_impl(port, ptr, rust_vec_len, data_len),
+		36 => wire__crate__api__local__LocalVault_read_chapters_impl(port, ptr, rust_vec_len, data_len),
+		37 => wire__crate__api__local__LocalVault_reading_stats_impl(port, ptr, rust_vec_len, data_len),
+		38 => wire__crate__api__local__LocalVault_refresh_work_impl(port, ptr, rust_vec_len, data_len),
+		39 => wire__crate__api__local__LocalVault_remove_download_impl(port, ptr, rust_vec_len, data_len),
+		40 => wire__crate__api__local__LocalVault_remove_from_library_impl(port, ptr, rust_vec_len, data_len),
+		41 => wire__crate__api__local__LocalVault_remove_plugin_repo_impl(port, ptr, rust_vec_len, data_len),
+		42 => wire__crate__api__local__LocalVault_save_position_impl(port, ptr, rust_vec_len, data_len),
+		43 => wire__crate__api__local__LocalVault_search_source_impl(port, ptr, rust_vec_len, data_len),
+		44 => wire__crate__api__local__LocalVault_select_profile_impl(port, ptr, rust_vec_len, data_len),
+		45 => wire__crate__api__local__LocalVault_set_entry_category_impl(port, ptr, rust_vec_len, data_len),
+		46 => wire__crate__api__local__LocalVault_set_site_session_impl(port, ptr, rust_vec_len, data_len),
+		47 => wire__crate__api__local__LocalVault_set_translation_provider_impl(port, ptr, rust_vec_len, data_len),
+		48 => wire__crate__api__local__LocalVault_toggle_glossary_vote_impl(port, ptr, rust_vec_len, data_len),
+		49 => wire__crate__api__local__LocalVault_translate_chapter_impl(port, ptr, rust_vec_len, data_len),
+		50 => wire__crate__api__local__LocalVault_translation_mode_impl(port, ptr, rust_vec_len, data_len),
+		51 => wire__crate__api__local__LocalVault_trending_source_impl(port, ptr, rust_vec_len, data_len),
+		52 => wire__crate__api__local__LocalVault_uninstall_plugin_impl(port, ptr, rust_vec_len, data_len),
+		53 => wire__crate__api__local__LocalVault_updates_impl(port, ptr, rust_vec_len, data_len),
+		54 => wire__crate__api__local__start_impl(port, ptr, rust_vec_len, data_len),
 		_ => unreachable!(),
 	}
 }

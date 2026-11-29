@@ -13,14 +13,14 @@ pub struct LocalVault {
 	user_id: UserId,
 }
 
-pub async fn start(data_dir: String, plugins_dir: String) -> anyhow::Result<LocalVault> {
+pub async fn start(data_dir: String, plugins_dir: String, flaresolverr_url: Option<String>) -> anyhow::Result<LocalVault> {
 	std::fs::create_dir_all(&data_dir)?;
 	let _ = std::fs::create_dir_all(&plugins_dir);
 	let db_url = format!("sqlite://{}?mode=rwc", Path::new(&data_dir).join("vault.db").display());
 	let store = Arc::new(persistence::SeaStore::new(
 		persistence::connect(&persistence::DatabaseConfig::new(db_url)).await?,
 	));
-	let manager = Arc::new(SourceManager::new(None)?);
+	let manager = Arc::new(SourceManager::new(flaresolverr_url.filter(|url| !url.trim().is_empty()))?);
 	manager.load_dir(Path::new(&plugins_dir)).await;
 	let vault = Arc::new(Vault::new(manager.clone(), store, Path::new(&data_dir).join("downloads")));
 	vault.sync_source_registry().await?;
@@ -611,6 +611,14 @@ impl LocalVault {
 				.collect(),
 			has_more: page.has_more,
 		})
+	}
+
+	pub fn set_site_session(&self, host: String, cookies: String, user_agent: String) {
+		source_sdk::site_session::store(&host, source_sdk::site_session::SiteSession { cookies, user_agent });
+	}
+
+	pub fn clear_site_session(&self, host: String) {
+		source_sdk::site_session::clear(&host);
 	}
 
 	pub fn plugin_repos(&self) -> Vec<PluginRepo> {

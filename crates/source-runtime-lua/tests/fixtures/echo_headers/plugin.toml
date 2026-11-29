@@ -1,0 +1,4 @@
+id = "echo_headers"
+backend = "lua"
+entrypoint = "init.lua"
+plugin_api = "1"

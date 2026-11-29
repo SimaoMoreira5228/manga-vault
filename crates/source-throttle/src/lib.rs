@@ -192,6 +192,16 @@ pub struct Guard {
 	_permit: tokio::sync::OwnedSemaphorePermit,
 }
 
+pub fn with_site_session(builder: reqwest::RequestBuilder, url: &str) -> reqwest::RequestBuilder {
+	let Some(session) = source_sdk::site_session::lookup(url) else {
+		return builder;
+	};
+
+	builder
+		.header(reqwest::header::USER_AGENT, session.user_agent)
+		.header(reqwest::header::COOKIE, session.cookies)
+}
+
 #[cfg(test)]
 mod tests {
 	use source_sdk::PluginLimits;

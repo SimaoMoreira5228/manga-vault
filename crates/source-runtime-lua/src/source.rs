@@ -54,6 +54,7 @@ pub fn classify_lua_error(error: mlua::Error) -> SourceError {
 		return match kind {
 			"network" | "cloudflare" => SourceError::Network(message),
 			"rate_limit" => SourceError::RateLimited,
+			"challenge" => SourceError::Challenge(message.split_whitespace().next().unwrap_or_default().to_owned()),
 			"not_found" => SourceError::NotFound,
 			"parse" => SourceError::Parse(message),
 			_ => SourceError::Internal(message),

@@ -10,8 +10,19 @@ pub enum SourceError {
 	Parse(String),
 	NotFound,
 	RateLimited,
+	Challenge(String),
 	Capability(String),
 	Internal(String),
+}
+
+pub const CHALLENGE_PREFIX: &str = "browser verification required: ";
+
+impl SourceError {
+	pub fn challenge_in(message: &str) -> Option<Self> {
+		let start = message.find(CHALLENGE_PREFIX)? + CHALLENGE_PREFIX.len();
+		let url = message[start..].split_whitespace().next()?;
+		Some(Self::Challenge(url.to_owned()))
+	}
 }
 
 impl fmt::Display for SourceError {
@@ -21,6 +32,7 @@ impl fmt::Display for SourceError {
 			Self::Parse(m) => write!(f, "parse error: {m}"),
 			Self::NotFound => write!(f, "not found"),
 			Self::RateLimited => write!(f, "rate limited"),
+			Self::Challenge(url) => write!(f, "{CHALLENGE_PREFIX}{url}"),
 			Self::Capability(c) => write!(f, "unsupported capability: {c}"),
 			Self::Internal(m) => write!(f, "internal error: {m}"),
 		}
@@ -43,5 +55,30 @@ pub trait Source: Send + Sync {
 
 	async fn remap_url(&self, url: &str) -> String {
 		url.to_owned()
+	}
+}
+
+#[cfg(test)]
+mod challenge_tests {
+	use super::*;
+
+	#[test]
+	fn the_url_is_recovered_from_a_plugin_error_message() {
+		let error = SourceError::challenge_in("network error: browser verification required: https://a.example/x trailing")
+			.expect("a challenge");
+
+		assert!(matches!(error, SourceError::Challenge(url) if url == "https://a.example/x"));
+	}
+
+	#[test]
+	fn unrelated_messages_are_not_challenges() {
+		assert!(SourceError::challenge_in("HTTP 500").is_none());
+	}
+
+	#[test]
+	fn a_challenge_displays_with_the_prefix_the_app_looks_for() {
+		let text = SourceError::Challenge("https://a.example".into()).to_string();
+
+		assert_eq!(text, "browser verification required: https://a.example");
 	}
 }

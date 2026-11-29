@@ -167,7 +167,7 @@ impl WasmSource {
 fn error_from_wit(error: bindings::manga_vault::source::types::SourceError) -> SourceError {
 	use bindings::manga_vault::source::types::SourceError as E;
 	match error {
-		E::Network(m) => SourceError::Network(m),
+		E::Network(m) => SourceError::challenge_in(&m).unwrap_or(SourceError::Network(m)),
 		E::Parse(m) => SourceError::Parse(m),
 		E::NotFound => SourceError::NotFound,
 		E::RateLimited => SourceError::RateLimited,

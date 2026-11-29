@@ -5,10 +5,11 @@ mod types;
 pub mod cloudflare;
 pub mod legacy;
 pub mod selection;
+pub mod site_session;
 
 pub use legacy::remap_legacy_host;
 pub use manifest::{Backend, HostLimits, PluginLimits, PluginManifest, RateSpec};
-pub use source::{Source, SourceError, SourceResult};
+pub use source::{CHALLENGE_PREFIX, Source, SourceError, SourceResult};
 pub use types::{RemoteChapter, RemoteWorkDetails, RemoteWorkSummary, SourceInfo, WorkKindTag, chapter_content};
 
 pub fn sanitize_html(raw: &str) -> String {

@@ -219,6 +219,12 @@ abstract class VaultService {
   Future<bool> toggleGlossaryVote({required String meaningId});
   Future<Map<String, dynamic>> exportSyncState();
   Future<void> applySyncState(Map<String, dynamic> state);
+  bool get supportsBrowserVerification;
+  Future<void> storeSiteSession({
+    required String host,
+    required String cookies,
+    required String userAgent,
+  });
   bool get supportsDownloads;
   bool get supportsTrackers;
   Future<List<Map<String, dynamic>>> trackersRegistry();

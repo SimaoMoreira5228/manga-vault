@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'pages/browser_verification_page.dart';
 import 'pages/discover.dart';
 import 'pages/history.dart';
 import 'pages/library.dart';
 import 'service/app_prefs.dart';
+import 'service/browser_verification.dart';
 import 'pages/profile_picker.dart';
 import 'pages/server_sign_in.dart';
 import 'pages/settings.dart';
@@ -37,6 +39,8 @@ class MangaVaultApp extends StatefulWidget {
   State<MangaVaultApp> createState() => _MangaVaultAppState();
 }
 
+final _navigatorKey = GlobalKey<NavigatorState>();
+
 class _MangaVaultAppState extends State<MangaVaultApp> {
   int sessionEpoch = 0;
 
@@ -51,6 +55,7 @@ class _MangaVaultAppState extends State<MangaVaultApp> {
     return ValueListenableBuilder<Appearance>(
       valueListenable: appearance,
       builder: (context, look, _) => MaterialApp(
+        navigatorKey: _navigatorKey,
         title: 'Manga Vault',
         theme: look.build(),
         home: BootstrapPage(
@@ -112,10 +117,13 @@ class _BootstrapPageState extends State<BootstrapPage> {
   Future<(local.LocalVault, Directory)> _startLocalCore(
     Directory support,
   ) async {
+    final prefs = await AppPrefs.instance();
     final vault = await local.start(
       dataDir: '${support.path}/local',
       pluginsDir: '${support.path}/plugins',
+      flaresolverrUrl: prefs.flaresolverrUrl,
     );
+    await LocalService.restoreSiteSessions(vault);
     return (vault, support);
   }
 
@@ -163,6 +171,20 @@ class _BootstrapPageState extends State<BootstrapPage> {
     RemoteService? remote,
   }) async {
     if (!mounted) return;
+    BrowserVerification.handler = service.supportsBrowserVerification
+        ? (url) async {
+            final navigator = _navigatorKey.currentState;
+            if (navigator == null) return false;
+
+            final solved = await navigator.push<bool>(
+              MaterialPageRoute(
+                builder: (_) =>
+                    BrowserVerificationPage(url: url, service: service),
+              ),
+            );
+            return solved ?? false;
+          }
+        : null;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => HomePage(

@@ -29,6 +29,45 @@ class AppPrefs {
     return prefs;
   }
 
+  String? get flaresolverrUrl {
+    final value = _data['flaresolverrUrl'] as String?;
+    return value == null || value.trim().isEmpty ? null : value.trim();
+  }
+
+  Future<void> setFlaresolverrUrl(String? value) async {
+    if (value == null || value.trim().isEmpty) {
+      _data.remove('flaresolverrUrl');
+    } else {
+      _data['flaresolverrUrl'] = value.trim();
+    }
+    await _save();
+  }
+
+  Map<String, Map<String, String>> get siteSessions {
+    final raw = (_data['siteSessions'] as Map?) ?? const {};
+    return {
+      for (final entry in raw.entries)
+        entry.key as String: (entry.value as Map).cast<String, String>(),
+    };
+  }
+
+  Future<void> setSiteSession(
+    String host,
+    String cookies,
+    String userAgent,
+  ) async {
+    final sessions = siteSessions;
+    sessions[host] = {'cookies': cookies, 'userAgent': userAgent};
+    _data['siteSessions'] = sessions;
+    await _save();
+  }
+
+  Future<void> removeSiteSession(String host) async {
+    final sessions = siteSessions..remove(host);
+    _data['siteSessions'] = sessions;
+    await _save();
+  }
+
   bool get chapterNotifications => _data['chapterNotifications'] == true;
 
   List<String> get localLibraryPaths =>

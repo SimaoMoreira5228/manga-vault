@@ -59,6 +59,7 @@ fn header_list(headers: &reqwest::header::HeaderMap) -> Vec<http::Header> {
 
 async fn fetch(url: &str, throttle: &Throttle, request: reqwest::RequestBuilder) -> Result<Option<http::Response>, String> {
 	let _guard = throttle.request_guard(url).await;
+	let request = source_throttle::with_site_session(request, url);
 	let Ok(response) = request.send().await else { return Ok(None) };
 	throttle.park_on_rate_limit(url, &response).await;
 	let status = response.status().as_u16();
@@ -103,7 +104,7 @@ impl http::Host for WasmState {
 impl flare_solverr::Host for WasmState {
 	async fn get(&mut self, url: String, session_id: Option<String>) -> Result<Option<http::Response>, String> {
 		let Some(endpoint) = self.flaresolverr_url.clone() else {
-			return Err("flaresolverr is not configured on this instance".into());
+			return Err(format!("{}{url}", source_sdk::CHALLENGE_PREFIX));
 		};
 		let mut payload = serde_json::json!({ "cmd": "request.get", "url": url, "maxTimeout": 60_000 });
 		if let Some(session) = session_id {
