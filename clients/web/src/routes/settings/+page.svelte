@@ -13,6 +13,7 @@ import { appearance, THEMES } from '$lib/appearance.svelte';
 import { auth } from '$lib/auth.svelte';
 import AccountSecurity from '$lib/components/AccountSecurity.svelte';
 import DeviceList from '$lib/components/DeviceList.svelte';
+import TachiyomiImport from '$lib/components/TachiyomiImport.svelte';
 import {
 	chapterNotificationsEnabled,
 	registerWorkTitles,
@@ -678,7 +679,7 @@ async function clearTranslationSettings() {
 				>
 			</label>
 			<a
-				href={`${API_BASE}/opds/catalog`}
+				href={`${API_BASE}/opds`}
 				target="_blank"
 				class="label-caps rounded-card border border-outline-variant/60 px-4 py-2 text-on-surface-variant hover:border-outline"
 			>
@@ -688,5 +689,6 @@ async function clearTranslationSettings() {
 		{#if dataMessage}
 			<p class="body-md mt-3 text-secondary">{dataMessage}</p>
 		{/if}
+		<TachiyomiImport />
 	</section>
 </div>

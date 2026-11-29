@@ -71,3 +71,21 @@ pub async fn apply(
 		.collect();
 	Ok(Json(json!({ "moved": moved, "results": mapped })))
 }
+
+#[derive(Deserialize)]
+pub struct TachiyomiImportQuery {
+	pub source_id: String,
+}
+
+pub async fn import_tachiyomi(
+	State(state): State<AppState>,
+	auth: Authenticated,
+	axum::extract::Query(query): axum::extract::Query<TachiyomiImportQuery>,
+	body: axum::body::Bytes,
+) -> ApiResult<application::tachiyomi::ImportReport> {
+	let report = state
+		.vault
+		.import_tachiyomi_backup(auth.user.id, &body, &query.source_id)
+		.await?;
+	Ok(Json(report))
+}

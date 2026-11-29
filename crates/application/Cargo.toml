@@ -22,3 +22,5 @@ uuid = { workspace = true }
 thiserror = { workspace = true }
 async-trait = { workspace = true }
 tokio = { workspace = true }
+prost = { workspace = true }
+flate2 = { workspace = true }

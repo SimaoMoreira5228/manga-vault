@@ -361,6 +361,13 @@ export function proxied(url: string, referer?: string): string {
 	return `${API_BASE}/api/proxy?${query}`;
 }
 
+export interface TachiyomiImportReport {
+	total: number;
+	imported: number;
+	chapters_marked_read: number;
+	skipped: { title: string; reason: string }[];
+}
+
 export const api = {
 	register: (username: string, password: string, inviteCode?: string) =>
 		post<Session>('/api/auth/register', {
@@ -511,6 +518,11 @@ export const api = {
 	refreshAllLibrary: () => post<{ queued: number }>('/api/me/library/refresh-all', null),
 	importBackup: (data: Record<string, unknown>) =>
 		post<{ ok: boolean }>('/api/me/backup/import', data),
+	importTachiyomiBackup: (file: File, sourceId: string) =>
+		request<TachiyomiImportReport>(
+			`/api/me/import/tachiyomi?${new URLSearchParams({ source_id: sourceId })}`,
+			{ method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } },
+		),
 	migrationPlan: (fromSource: string, toSource: string) =>
 		post<{
 			suggestions: {

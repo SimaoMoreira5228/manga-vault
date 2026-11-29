@@ -97,6 +97,10 @@ pub fn router(state: AppState) -> Router {
 		.route("/api/me/migration/apply", post(migration_handlers::apply))
 		.route("/api/me/migration/candidates", post(migration_handlers::candidates))
 		.route(
+			"/api/me/import/tachiyomi",
+			post(migration_handlers::import_tachiyomi).layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024)),
+		)
+		.route(
 			"/api/plugin-repos",
 			get(plugin_handlers::list_repos).post(plugin_handlers::add_repo),
 		)

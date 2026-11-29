@@ -19,7 +19,7 @@ pub struct MigrationSuggestion {
 	pub candidates: Vec<MigrationCandidate>,
 }
 
-fn normalized_title(title: &str) -> String {
+pub(crate) fn normalized_title(title: &str) -> String {
 	title
 		.chars()
 		.filter(|c| c.is_alphanumeric())
@@ -27,7 +27,7 @@ fn normalized_title(title: &str) -> String {
 		.collect()
 }
 
-fn similarity_score(query: &str, candidate: &str) -> i64 {
+pub(crate) fn similarity_score(query: &str, candidate: &str) -> i64 {
 	let a = normalized_title(query);
 	let b = normalized_title(candidate);
 	if a.is_empty() || b.is_empty() {
@@ -49,7 +49,7 @@ fn similarity_score(query: &str, candidate: &str) -> i64 {
 	}
 }
 
-fn chapter_number(title: &str) -> Option<f64> {
+pub(crate) fn chapter_number(title: &str) -> Option<f64> {
 	let lower = title.to_lowercase();
 	for marker in ["chapter ", "chap.", "ch.", "ep.", "#", "제", "화"] {
 		if let Some(index) = lower.find(marker) {

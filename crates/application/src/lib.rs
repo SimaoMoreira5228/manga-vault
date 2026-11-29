@@ -11,6 +11,7 @@ pub mod profiles;
 pub mod reading;
 pub mod registration;
 pub mod sync;
+pub mod tachiyomi;
 pub mod trackers;
 pub mod updates;
 pub mod user_settings;
