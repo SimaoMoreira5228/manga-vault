@@ -18,12 +18,21 @@ fn row_from_model(model: &jobs::Model) -> JobRow {
 	}
 }
 
+const ORPHAN_AFTER_MINUTES: i64 = 15;
+const PRUNE_BATCH: u64 = 10_000;
+
 fn open_filter() -> sea_orm::sea_query::SimpleExpr {
-	jobs::Column::Status.is_in([
-		JobStatus::Pending.as_str(),
-		JobStatus::Running.as_str(),
-		JobStatus::Retrying.as_str(),
-	])
+	use sea_orm::Condition;
+
+	let orphan_cutoff = Utc::now() - chrono::Duration::minutes(ORPHAN_AFTER_MINUTES);
+	Condition::any()
+		.add(jobs::Column::Status.is_in([JobStatus::Pending.as_str(), JobStatus::Retrying.as_str()]))
+		.add(
+			Condition::all()
+				.add(jobs::Column::Status.eq(JobStatus::Running.as_str()))
+				.add(jobs::Column::UpdatedAt.gt(utc_to_db(orphan_cutoff))),
+		)
+		.into()
 }
 
 #[async_trait::async_trait]
@@ -34,8 +43,7 @@ impl JobRepository for SeaStore {
 			.filter(jobs::Column::Subject.eq(subject))
 			.filter(open_filter())
 			.count(&self.db)
-			.await?
-			> 0;
+			.await? > 0;
 		if already_open {
 			return Ok(false);
 		}
@@ -137,6 +145,46 @@ impl JobRepository for SeaStore {
 			}
 		}
 		Ok(())
+	}
+
+	async fn reclaim_orphaned(&self, claimed_before: DateTime<Utc>) -> StoreResult<u64> {
+		let now = Utc::now();
+		let result = jobs::Entity::update_many()
+			.col_expr(
+				jobs::Column::Status,
+				sea_orm::sea_query::Expr::value(JobStatus::Retrying.as_str()),
+			)
+			.col_expr(jobs::Column::NextAttemptAt, sea_orm::sea_query::Expr::value(utc_to_db(now)))
+			.col_expr(jobs::Column::UpdatedAt, sea_orm::sea_query::Expr::value(utc_to_db(now)))
+			.filter(jobs::Column::Status.eq(JobStatus::Running.as_str()))
+			.filter(jobs::Column::UpdatedAt.lt(utc_to_db(claimed_before)))
+			.exec(&self.db)
+			.await?;
+		Ok(result.rows_affected)
+	}
+
+	async fn prune_settled(&self, settled_before: DateTime<Utc>) -> StoreResult<u64> {
+		let mut removed = 0;
+		loop {
+			let ids: Vec<uuid::Uuid> = jobs::Entity::find()
+				.select_only()
+				.column(jobs::Column::Id)
+				.filter(jobs::Column::Status.is_in([JobStatus::Done.as_str(), JobStatus::Dead.as_str()]))
+				.filter(jobs::Column::UpdatedAt.lt(utc_to_db(settled_before)))
+				.limit(PRUNE_BATCH)
+				.into_tuple()
+				.all(&self.db)
+				.await?;
+			if ids.is_empty() {
+				return Ok(removed);
+			}
+
+			let deleted = jobs::Entity::delete_many()
+				.filter(jobs::Column::Id.is_in(ids))
+				.exec(&self.db)
+				.await?;
+			removed += deleted.rows_affected;
+		}
 	}
 }
 

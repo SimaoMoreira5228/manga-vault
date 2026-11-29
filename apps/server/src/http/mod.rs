@@ -146,6 +146,7 @@ pub fn router(state: AppState) -> Router {
 			delete(registration_handlers::delete_invite),
 		)
 		.layer(axum::middleware::from_fn_with_state(state.clone(), csrf::enforce))
+		.layer(tower_http::compression::CompressionLayer::new())
 		.layer(
 			TraceLayer::new_for_http()
 				.make_span_with(DefaultMakeSpan::new().level(tracing::Level::INFO))

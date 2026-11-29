@@ -93,7 +93,11 @@ test.describe('library', () => {
 		await expect(cards.first()).toHaveText('Manga Seed 01');
 
 		await page.getByLabel('Sort library').selectOption('unread-desc');
-		await expect(cards.first()).toHaveText('Manga Seed 01');
+		const badges = page.locator('div.relative > span.rounded-full');
+		await expect(badges.first()).toBeVisible();
+		const counts = (await badges.allTextContents()).map((text) => Number.parseInt(text, 10));
+		expect(counts.length).toBeGreaterThan(1);
+		expect(counts).toEqual([...counts].sort((a, b) => b - a));
 	});
 
 	test('shows unread chapter counts from reading progress', async ({ page }) => {

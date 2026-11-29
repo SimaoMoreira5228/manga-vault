@@ -72,7 +72,15 @@ pub trait WorkRepository: Send + Sync {
 	async fn get_work_by_remote(&self, source_id: &SourceId, remote_url: &str) -> StoreResult<Option<Work>>;
 	async fn get_works(&self, ids: &[WorkId]) -> StoreResult<Vec<Work>>;
 	async fn works_by_remote_urls(&self, source_id: &SourceId, remote_urls: &[String]) -> StoreResult<Vec<Work>>;
-	async fn stale_work_ids(&self, older_than: DateTime<Utc>, limit: u64) -> StoreResult<Vec<WorkId>>;
+	/// Library works only: a work nobody follows is never worth a scrape, and one whose last
+	/// refresh failed after `retry_failed_after` waits for the next window instead of
+	/// monopolising the front of the queue.
+	async fn stale_work_ids(
+		&self,
+		older_than: DateTime<Utc>,
+		retry_failed_after: DateTime<Utc>,
+		limit: u64,
+	) -> StoreResult<Vec<WorkId>>;
 
 	async fn chapters_for_work(&self, work_id: WorkId) -> StoreResult<Vec<Chapter>>;
 	async fn recent_chapters(&self, work_ids: &[WorkId], offset: u64, limit: u64) -> StoreResult<Vec<Chapter>>;
@@ -236,8 +244,8 @@ pub trait ProgressRepository: Send + Sync {
 	async fn read_chapter_ids(&self, user_id: UserId, work_id: WorkId) -> StoreResult<Vec<ChapterId>>;
 	async fn reading_progress_for_works(&self, user_id: UserId, work_ids: &[WorkId]) -> StoreResult<Vec<ReadingProgress>>;
 	async fn reading_stats(&self, user_id: UserId) -> StoreResult<ReadingStats>;
-	async fn progress_counts_by_work(&self, user_id: UserId) -> StoreResult<Vec<(WorkId, i64)>>;
-	async fn chapter_counts_by_work(&self) -> StoreResult<Vec<(WorkId, i64)>>;
+	/// One `(work, chapters_read, chapters_total)` row per library work, counted by the database.
+	async fn library_chapter_counts(&self, user_id: UserId) -> StoreResult<Vec<(WorkId, i64, i64)>>;
 	async fn read_progress(&self, user_id: UserId) -> StoreResult<Vec<ReadingProgress>>;
 	async fn recent_progress(&self, user_id: UserId, limit: u64) -> StoreResult<Vec<(ReadingProgress, Chapter)>>;
 	async fn recent_progress_page(
@@ -304,4 +312,10 @@ pub trait JobRepository: Send + Sync {
 	async fn claim_due(&self, now: DateTime<Utc>, limit: u64) -> StoreResult<Vec<JobRow>>;
 	async fn complete(&self, job_id: uuid::Uuid) -> StoreResult<()>;
 	async fn fail(&self, job_row: JobRow, error: &str, retry_at: Option<DateTime<Utc>>) -> StoreResult<()>;
+
+	/// Puts jobs that were claimed before `claimed_before` and never settled back in line.
+	async fn reclaim_orphaned(&self, claimed_before: DateTime<Utc>) -> StoreResult<u64>;
+
+	/// Deletes settled jobs last touched before `settled_before`, returning how many went.
+	async fn prune_settled(&self, settled_before: DateTime<Utc>) -> StoreResult<u64>;
 }

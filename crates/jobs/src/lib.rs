@@ -20,6 +20,9 @@ pub struct SchedulerConfig {
 	pub max_backoff: StdDuration,
 	pub stale_after: StdDuration,
 	pub stale_batch_limit: u64,
+	pub orphan_after: StdDuration,
+	pub prune_after: StdDuration,
+	pub prune_every: StdDuration,
 }
 
 impl Default for SchedulerConfig {
@@ -33,6 +36,9 @@ impl Default for SchedulerConfig {
 			max_backoff: StdDuration::from_secs(300),
 			stale_after: StdDuration::from_secs(3600),
 			stale_batch_limit: 500,
+			orphan_after: StdDuration::from_secs(15 * 60),
+			prune_after: StdDuration::from_secs(7 * 24 * 3600),
+			prune_every: StdDuration::from_secs(6 * 3600),
 		}
 	}
 }
@@ -71,7 +77,7 @@ impl<S: JobRepository + WorkRepository + 'static> Scheduler<S> {
 
 	async fn schedule_stale_refreshes(&self) {
 		let cutoff = Utc::now() - Duration::from_std(self.config.stale_after).unwrap_or(Duration::hours(1));
-		match self.store.stale_work_ids(cutoff, self.config.stale_batch_limit).await {
+		match self.store.stale_work_ids(cutoff, cutoff, self.config.stale_batch_limit).await {
 			Ok(ids) => {
 				let mut queued = 0;
 				for id in ids {
@@ -90,6 +96,28 @@ impl<S: JobRepository + WorkRepository + 'static> Scheduler<S> {
 				}
 			}
 			Err(error) => tracing::error!("stale work scan failed: {error}"),
+		}
+	}
+
+	async fn reclaim_and_prune(&self, last_prune: &mut Option<std::time::Instant>) {
+		let orphan_cutoff = Utc::now() - Duration::from_std(self.config.orphan_after).unwrap_or(Duration::minutes(15));
+		match self.store.reclaim_orphaned(orphan_cutoff).await {
+			Ok(0) => {}
+			Ok(count) => tracing::warn!(count, "reclaimed jobs left running by a dead worker"),
+			Err(error) => tracing::error!(%error, "orphaned job reclaim failed"),
+		}
+
+		let due = last_prune.is_none_or(|at| at.elapsed() >= self.config.prune_every);
+		if !due {
+			return;
+		}
+		*last_prune = Some(std::time::Instant::now());
+
+		let prune_cutoff = Utc::now() - Duration::from_std(self.config.prune_after).unwrap_or(Duration::days(7));
+		match self.store.prune_settled(prune_cutoff).await {
+			Ok(0) => {}
+			Ok(count) => tracing::info!(count, "pruned settled jobs"),
+			Err(error) => tracing::error!(%error, "job pruning failed"),
 		}
 	}
 
@@ -160,10 +188,12 @@ impl<S: JobRepository + WorkRepository + 'static> Scheduler<S> {
 
 	pub async fn run<E: JobExecutor + 'static>(&self, executor: Arc<E>, mut shutdown: tokio::sync::watch::Receiver<bool>) {
 		tracing::info!(workers = self.config.workers, "job scheduler started");
+		let mut last_prune = None;
 		loop {
 			if *shutdown.borrow_and_update() {
 				return;
 			}
+			self.reclaim_and_prune(&mut last_prune).await;
 			self.schedule_stale_refreshes().await;
 			self.drain_due(&executor).await;
 			tokio::select! {

@@ -666,29 +666,40 @@ impl ProgressRepository for SeaStore {
 		Ok(models.iter().map(|p| p.chapter_id).collect())
 	}
 
-	async fn progress_counts_by_work(&self, user_id: uuid::Uuid) -> StoreResult<Vec<(uuid::Uuid, i64)>> {
-		let rows = reading_progress::Entity::find()
-			.filter(reading_progress::Column::UserId.eq(user_id))
-			.all(&self.db)
-			.await?;
-		let mut counts: std::collections::HashMap<uuid::Uuid, i64> = std::collections::HashMap::new();
-		for row in rows {
-			*counts.entry(row.work_id).or_insert(0) += 1;
-		}
-		let mut pairs: Vec<(uuid::Uuid, i64)> = counts.into_iter().collect();
-		pairs.sort();
-		Ok(pairs)
-	}
+	async fn library_chapter_counts(&self, user_id: uuid::Uuid) -> StoreResult<Vec<(uuid::Uuid, i64, i64)>> {
+		use sea_orm::{FromQueryResult, Statement};
 
-	async fn chapter_counts_by_work(&self) -> StoreResult<Vec<(uuid::Uuid, i64)>> {
-		let rows = chapters::Entity::find().all(&self.db).await?;
-		let mut counts: std::collections::HashMap<uuid::Uuid, i64> = std::collections::HashMap::new();
-		for row in rows {
-			*counts.entry(row.work_id).or_insert(0) += 1;
+		#[derive(FromQueryResult)]
+		struct CountRow {
+			work_id: uuid::Uuid,
+			chapters_read: i64,
+			chapters_total: i64,
 		}
-		let mut pairs: Vec<(uuid::Uuid, i64)> = counts.into_iter().collect();
-		pairs.sort();
-		Ok(pairs)
+
+		let backend = self.db.get_database_backend();
+		let (first, second) = match backend {
+			sea_orm::DbBackend::Postgres => ("$1", "$2"),
+			_ => ("?", "?"),
+		};
+		let sql = format!(
+			"SELECT l.work_id AS work_id, \
+			 COALESCE(p.read_count, 0) AS chapters_read, \
+			 (SELECT COUNT(*) FROM chapters c WHERE c.work_id = l.work_id) AS chapters_total \
+			 FROM library_entries l \
+			 LEFT JOIN (SELECT work_id, COUNT(*) AS read_count FROM reading_progress \
+			            WHERE user_id = {first} AND removed_at IS NULL GROUP BY work_id) p \
+			   ON p.work_id = l.work_id \
+			 WHERE l.user_id = {second} AND l.removed_at IS NULL"
+		);
+		let rows =
+			CountRow::find_by_statement(Statement::from_sql_and_values(backend, sql, [user_id.into(), user_id.into()]))
+				.all(&self.db)
+				.await?;
+
+		Ok(rows
+			.into_iter()
+			.map(|row| (row.work_id, row.chapters_read, row.chapters_total))
+			.collect())
 	}
 
 	async fn read_progress_including_removed(&self, user_id: uuid::Uuid) -> StoreResult<Vec<domain::ReadingProgress>> {
@@ -728,14 +739,34 @@ impl ProgressRepository for SeaStore {
 		user_id: uuid::Uuid,
 		limit: u64,
 	) -> StoreResult<Vec<(domain::ReadingProgress, domain::Chapter)>> {
-		let rows = reading_progress::Entity::find()
-			.filter(reading_progress::Column::UserId.eq(user_id))
-			.filter(reading_progress::Column::RemovedAt.is_null())
-			.order_by_desc(reading_progress::Column::ReadAt)
-			.all(&self.db)
-			.await?;
+		use sea_orm::QuerySelect;
 
-		let chapter_ids: Vec<uuid::Uuid> = rows.iter().map(|p| p.chapter_id).collect();
+		let batch = (limit * 8).max(64);
+		let mut seen_works = std::collections::HashSet::new();
+		let mut latest_per_work = Vec::new();
+		let mut offset = 0;
+		while (latest_per_work.len() as u64) < limit {
+			let rows = reading_progress::Entity::find()
+				.filter(reading_progress::Column::UserId.eq(user_id))
+				.filter(reading_progress::Column::RemovedAt.is_null())
+				.order_by_desc(reading_progress::Column::ReadAt)
+				.offset(offset)
+				.limit(batch)
+				.all(&self.db)
+				.await?;
+			if rows.is_empty() {
+				break;
+			}
+			offset += rows.len() as u64;
+
+			for row in rows {
+				if seen_works.insert(row.work_id) && (latest_per_work.len() as u64) < limit {
+					latest_per_work.push(row);
+				}
+			}
+		}
+
+		let chapter_ids: Vec<uuid::Uuid> = latest_per_work.iter().map(|row| row.chapter_id).collect();
 		let chapters_by_id: std::collections::HashMap<uuid::Uuid, domain::Chapter> = if chapter_ids.is_empty() {
 			std::collections::HashMap::new()
 		} else {
@@ -748,19 +779,13 @@ impl ProgressRepository for SeaStore {
 				.collect()
 		};
 
-		let mut seen_works = std::collections::HashSet::new();
-		let mut out = Vec::new();
-		for progress in rows {
-			if !seen_works.insert(progress.work_id) {
-				continue;
-			}
-			if let Some(chapter) = chapters_by_id.get(&progress.chapter_id) {
-				out.push((domain::ReadingProgress::from(&progress), chapter.clone()));
-			}
-			if out.len() as u64 >= limit {
-				break;
-			}
-		}
-		Ok(out)
+		Ok(latest_per_work
+			.iter()
+			.filter_map(|progress| {
+				chapters_by_id
+					.get(&progress.chapter_id)
+					.map(|chapter| (domain::ReadingProgress::from(progress), chapter.clone()))
+			})
+			.collect())
 	}
 }

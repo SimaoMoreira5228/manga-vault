@@ -3,7 +3,7 @@ use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, QueryFilter, QueryOrde
 
 use super::{option_utc_to_db, strings_to_json_opt, utc_to_db, *};
 use crate::StoreResult;
-use crate::entities::{chapters, sources as sources_entity, works};
+use crate::entities::{chapters, jobs, library_entries, sources as sources_entity, works};
 use crate::repo::{SourceRecord, SourceRepository, WorkRepository};
 
 fn active_from_work(value: &Work) -> works::ActiveModel {
@@ -156,14 +156,43 @@ impl WorkRepository for SeaStore {
 		Ok(models.iter().map(Work::from).collect())
 	}
 
-	async fn stale_work_ids(&self, older_than: chrono::DateTime<Utc>, limit: u64) -> StoreResult<Vec<uuid::Uuid>> {
+	async fn stale_work_ids(
+		&self,
+		older_than: chrono::DateTime<Utc>,
+		retry_failed_after: chrono::DateTime<Utc>,
+		limit: u64,
+	) -> StoreResult<Vec<uuid::Uuid>> {
+		use sea_orm::sea_query::Query;
+
+		let followed = Query::select()
+			.column(library_entries::Column::WorkId)
+			.from(library_entries::Entity)
+			.and_where(library_entries::Column::RemovedAt.is_null())
+			.to_owned();
+
+		let recently_failed: std::collections::HashSet<String> = jobs::Entity::find()
+			.filter(jobs::Column::Kind.eq("refresh_work"))
+			.filter(jobs::Column::Status.eq("dead"))
+			.filter(jobs::Column::UpdatedAt.gte(utc_to_db(retry_failed_after)))
+			.all(&self.db)
+			.await?
+			.into_iter()
+			.map(|job| job.subject)
+			.collect();
+
 		let models = works::Entity::find()
 			.filter(works::Column::UpdatedAt.lt(older_than))
+			.filter(works::Column::Id.in_subquery(followed))
 			.order_by_asc(works::Column::UpdatedAt)
-			.limit(limit)
 			.all(&self.db)
 			.await?;
-		Ok(models.iter().map(|w| w.id).collect())
+
+		Ok(models
+			.iter()
+			.map(|work| work.id)
+			.filter(|id| !recently_failed.contains(&id.to_string()))
+			.take(limit as usize)
+			.collect())
 	}
 
 	async fn chapters_for_work(&self, work_id: uuid::Uuid) -> StoreResult<Vec<Chapter>> {
