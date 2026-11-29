@@ -105,6 +105,7 @@ pub fn router(state: AppState) -> Router {
 			get(plugin_handlers::list_repos).post(plugin_handlers::add_repo),
 		)
 		.route("/api/plugin-repos/{repo_id}", delete(plugin_handlers::remove_repo))
+		.route("/api/me/plugins", get(plugin_handlers::mirror))
 		.route("/api/plugins/catalog", get(plugin_handlers::catalog))
 		.route("/api/plugins/{plugin_id}/install", put(plugin_handlers::install))
 		.route("/api/plugins/{plugin_id}", delete(plugin_handlers::uninstall))

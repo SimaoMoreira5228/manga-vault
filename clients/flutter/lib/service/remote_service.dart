@@ -7,6 +7,13 @@ import 'remote_error.dart';
 import 'remote_mapper.dart';
 import 'vault_service.dart';
 
+class PluginMirror {
+  const PluginMirror({required this.repoUrls, required this.installed});
+
+  final List<String> repoUrls;
+  final List<({String id, String repoId})> installed;
+}
+
 class RemoteService implements VaultService {
   RemoteService({required this.baseUrl, required this.token});
 
@@ -799,6 +806,19 @@ class RemoteService implements VaultService {
       body: jsonEncode({'url': url}),
     );
     return PluginRepo(id: repo['id'], name: repo['name'], url: repo['url']);
+  }
+
+  Future<PluginMirror> pluginMirror() async {
+    final raw = await _send('GET', '/api/me/plugins');
+    return PluginMirror(
+      repoUrls: [
+        for (final repo in raw['repos'] as List) repo['url'] as String,
+      ],
+      installed: [
+        for (final plugin in raw['installed'] as List)
+          (id: plugin['id'] as String, repoId: plugin['repo_id'] as String),
+      ],
+    );
   }
 
   @override

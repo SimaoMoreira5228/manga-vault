@@ -3,7 +3,7 @@ use axum::extract::{Path, State};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::http::auth_extractor::AdminUser;
+use crate::http::auth_extractor::{AdminUser, Authenticated};
 use crate::http::error::ApiResult;
 use crate::state::AppState;
 
@@ -62,4 +62,18 @@ pub async fn uninstall(State(state): State<AppState>, _admin: AdminUser, Path(pl
 		return Err(crate::http::error::ApiError::not_found("plugin not installed"));
 	}
 	Ok(Json(serde_json::json!({ "ok": true })))
+}
+
+pub async fn mirror(State(state): State<AppState>, _user: Authenticated) -> ApiResult<Value> {
+	let catalog = state.updater.catalog(&state.vault.sources).await?;
+	let installed: Vec<Value> = catalog
+		.into_iter()
+		.filter(|entry| entry.installed_version.is_some())
+		.map(|entry| serde_json::json!({ "id": entry.id, "repo_id": entry.repo_id }))
+		.collect();
+
+	Ok(Json(serde_json::json!({
+		"repos": state.updater.list_repos(),
+		"installed": installed,
+	})))
 }
