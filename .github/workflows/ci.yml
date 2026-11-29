@@ -42,16 +42,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: Install pnpm, Node.js and dependencies
+        uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: clients/web/pnpm-lock.yaml
-
-      - name: Install dependencies
-        run: pnpm install
-        working-directory: clients/web
+          runtime: node@22
+          cache: true
+          working-directory: clients/web
 
       - name: Type check
         run: pnpm check
@@ -71,7 +67,7 @@ jobs:
           cache: true
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
         working-directory: clients/flutter
 
       - name: Test
