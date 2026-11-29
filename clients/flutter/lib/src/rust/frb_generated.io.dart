@@ -128,6 +128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginRepo> dco_decode_list_plugin_repo(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -135,6 +138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ReadingPosition> dco_decode_list_reading_position(dynamic raw);
+
+  @protected
+  List<SkippedImport> dco_decode_list_skipped_import(dynamic raw);
 
   @protected
   List<SourceSummary> dco_decode_list_source_summary(dynamic raw);
@@ -167,7 +173,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReadingStats dco_decode_reading_stats(dynamic raw);
 
   @protected
+  SkippedImport dco_decode_skipped_import(dynamic raw);
+
+  @protected
   SourceSummary dco_decode_source_summary(dynamic raw);
+
+  @protected
+  TachiyomiImportSummary dco_decode_tachiyomi_import_summary(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -312,6 +324,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PluginRepo> sse_decode_list_plugin_repo(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -321,6 +336,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ReadingPosition> sse_decode_list_reading_position(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SkippedImport> sse_decode_list_skipped_import(
     SseDeserializer deserializer,
   );
 
@@ -359,7 +379,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ReadingStats sse_decode_reading_stats(SseDeserializer deserializer);
 
   @protected
+  SkippedImport sse_decode_skipped_import(SseDeserializer deserializer);
+
+  @protected
   SourceSummary sse_decode_source_summary(SseDeserializer deserializer);
+
+  @protected
+  TachiyomiImportSummary sse_decode_tachiyomi_import_summary(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -540,6 +568,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -554,6 +585,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_reading_position(
     List<ReadingPosition> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_skipped_import(
+    List<SkippedImport> self,
     SseSerializer serializer,
   );
 
@@ -606,7 +643,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_reading_stats(ReadingStats self, SseSerializer serializer);
 
   @protected
+  void sse_encode_skipped_import(SkippedImport self, SseSerializer serializer);
+
+  @protected
   void sse_encode_source_summary(SourceSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tachiyomi_import_summary(
+    TachiyomiImportSummary self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

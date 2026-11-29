@@ -110,11 +110,13 @@ class RemoteService implements VaultService {
     String method,
     String path, {
     String? body,
+    List<int>? bytes,
     Duration? timeout,
   }) => _requestJson(
     method: method,
     url: '$baseUrl$path',
     body: body,
+    bytes: bytes,
     headers: _auth,
     timeout: timeout,
   );
@@ -146,6 +148,7 @@ class RemoteService implements VaultService {
     required String method,
     required String url,
     String? body,
+    List<int>? bytes,
     Map<String, String> headers = const {},
     Duration? timeout,
   }) async {
@@ -154,7 +157,15 @@ class RemoteService implements VaultService {
       final request = await client.openUrl(method, Uri.parse(url));
       request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
       headers.forEach(request.headers.set);
-      if (body != null) request.write(body);
+      if (bytes != null) {
+        request.headers.set(
+          HttpHeaders.contentTypeHeader,
+          'application/octet-stream',
+        );
+        request.add(bytes);
+      } else if (body != null) {
+        request.write(body);
+      }
       final response = await request.close().timeout(
         timeout ?? const Duration(seconds: 30),
       );
@@ -412,6 +423,32 @@ class RemoteService implements VaultService {
           remoteUrl: row['remote_url'] as String,
         ),
     ];
+  }
+
+  @override
+  Future<TachiyomiImportSummary> importTachiyomiBackup({
+    required List<int> bytes,
+    required String sourceId,
+  }) async {
+    final raw = await _send(
+      'POST',
+      '/api/me/import/tachiyomi?source_id=${Uri.encodeQueryComponent(sourceId)}',
+      bytes: bytes,
+      timeout: const Duration(minutes: 30),
+    );
+
+    return TachiyomiImportSummary(
+      total: raw['total'] as int,
+      imported: raw['imported'] as int,
+      chaptersMarkedRead: raw['chapters_marked_read'] as int,
+      skipped: [
+        for (final item in raw['skipped'] as List)
+          SkippedImport(
+            title: item['title'] as String,
+            reason: item['reason'] as String,
+          ),
+      ],
+    );
   }
 
   @override

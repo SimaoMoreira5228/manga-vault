@@ -176,6 +176,10 @@ abstract class VaultService {
     required String toSource,
     required List<(String, String)> pairs,
   });
+  Future<TachiyomiImportSummary> importTachiyomiBackup({
+    required List<int> bytes,
+    required String sourceId,
+  });
   Future<String> exportBackup();
   Future<void> importBackup(String json);
   Future<void> markRead({required String chapterId});

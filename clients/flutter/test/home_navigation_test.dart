@@ -33,6 +33,8 @@ void main() {
   });
 
   testWidgets('plugins and local files live under settings', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    addTearDown(tester.view.resetPhysicalSize);
     await _openHome(tester, isLocal: true);
 
     await tester.tap(find.text('Settings'));
@@ -41,6 +43,7 @@ void main() {
 
     expect(find.text('Plugins'), findsOneWidget);
     expect(find.text('Local files'), findsOneWidget);
+    expect(find.text('Import from Mihon'), findsOneWidget);
   });
 
   testWidgets('a server account has no local files entry', (tester) async {

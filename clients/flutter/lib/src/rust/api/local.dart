@@ -73,6 +73,11 @@ abstract class LocalVault implements RustOpaqueInterface {
 
   Future<void> importBackup({required String backupJson});
 
+  Future<TachiyomiImportSummary> importTachiyomiBackup({
+    required List<int> bytes,
+    required String sourceId,
+  });
+
   Future<WorkDetails> importWork({
     required String sourceId,
     required String remoteUrl,
@@ -398,11 +403,13 @@ class LibraryFilter {
   final String? kind;
   final String? categoryId;
   final String? query;
+  final String? sort;
 
-  const LibraryFilter({this.kind, this.categoryId, this.query});
+  const LibraryFilter({this.kind, this.categoryId, this.query, this.sort});
 
   @override
-  int get hashCode => kind.hashCode ^ categoryId.hashCode ^ query.hashCode;
+  int get hashCode =>
+      kind.hashCode ^ categoryId.hashCode ^ query.hashCode ^ sort.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -411,7 +418,8 @@ class LibraryFilter {
           runtimeType == other.runtimeType &&
           kind == other.kind &&
           categoryId == other.categoryId &&
-          query == other.query;
+          query == other.query &&
+          sort == other.sort;
 }
 
 class LibraryItem {
@@ -559,6 +567,24 @@ class ReadingStats {
           daily == other.daily;
 }
 
+class SkippedImport {
+  final String title;
+  final String reason;
+
+  const SkippedImport({required this.title, required this.reason});
+
+  @override
+  int get hashCode => title.hashCode ^ reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SkippedImport &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          reason == other.reason;
+}
+
 class SourceSummary {
   final String id;
   final String name;
@@ -585,6 +611,37 @@ class SourceSummary {
           name == other.name &&
           version == other.version &&
           kind == other.kind;
+}
+
+class TachiyomiImportSummary {
+  final PlatformInt64 total;
+  final PlatformInt64 imported;
+  final PlatformInt64 chaptersMarkedRead;
+  final List<SkippedImport> skipped;
+
+  const TachiyomiImportSummary({
+    required this.total,
+    required this.imported,
+    required this.chaptersMarkedRead,
+    required this.skipped,
+  });
+
+  @override
+  int get hashCode =>
+      total.hashCode ^
+      imported.hashCode ^
+      chaptersMarkedRead.hashCode ^
+      skipped.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TachiyomiImportSummary &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          imported == other.imported &&
+          chaptersMarkedRead == other.chaptersMarkedRead &&
+          skipped == other.skipped;
 }
 
 class UpdateEntry {

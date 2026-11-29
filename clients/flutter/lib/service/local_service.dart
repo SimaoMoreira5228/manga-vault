@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'app_prefs.dart';
 import 'browser_verification.dart';
@@ -181,6 +182,15 @@ class LocalService implements VaultService {
     required String workId,
     required String toSource,
   }) => throw UnsupportedError('migration requires a server');
+
+  @override
+  Future<TachiyomiImportSummary> importTachiyomiBackup({
+    required List<int> bytes,
+    required String sourceId,
+  }) => _vault.importTachiyomiBackup(
+    bytes: Uint8List.fromList(bytes),
+    sourceId: sourceId,
+  );
 
   @override
   Future<String> exportBackup() => _vault.exportBackup();

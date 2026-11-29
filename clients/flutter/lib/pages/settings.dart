@@ -17,6 +17,7 @@ import 'sessions_section.dart';
 import 'local_archive.dart';
 import 'sources.dart';
 import 'stats.dart';
+import 'tachiyomi_import_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -60,6 +61,39 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _restoreLink().whenComplete(_loadTrackers);
+  }
+
+  Future<void> _editFlaresolverr() async {
+    final prefs = await AppPrefs.instance();
+    if (!mounted) return;
+
+    final controller = TextEditingController(text: prefs.flaresolverrUrl ?? '');
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('FlareSolverr'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'http://localhost:8191/v1',
+            helperText: 'Applies after restarting the app. Empty disables it.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialog).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved != null) await prefs.setFlaresolverrUrl(saved);
   }
 
   Future<void> _loadTrackers() async {
@@ -245,6 +279,25 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.move_to_inbox_outlined),
+              title: const Text('Import from Mihon'),
+              subtitle: const Text('Bring a .tachibk backup into the library.'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => TachiyomiImportPage(vault: widget.service),
+                ),
+              ),
+            ),
+            if (widget.isLocal && Platform.isLinux)
+              ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: const Text('FlareSolverr'),
+                subtitle: const Text(
+                  'Solves Cloudflare checks where no browser view exists.',
+                ),
+                onTap: _editFlaresolverr,
+              ),
             ListTile(
               leading: const Icon(Icons.extension_outlined),
               title: const Text('Plugins'),
