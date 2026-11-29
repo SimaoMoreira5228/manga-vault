@@ -86,8 +86,23 @@ class _SourcesPageState extends State<SourcesPage> {
       ),
     );
     if (url == null || url.isEmpty) return;
-    await widget.vault.addPluginRepo(url: url);
-    await _load();
+    await _guarded('Could not add that repository', () async {
+      await widget.vault.addPluginRepo(url: url);
+      await _load();
+    });
+  }
+
+  Future<void> _guarded(
+    String failureLabel,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (failure) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$failureLabel: $failure')));
+    }
   }
 
   @override
@@ -118,10 +133,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _load,
-                      child: const Text('Retry'),
-                    ),
+                    FilledButton(onPressed: _load, child: const Text('Retry')),
                   ],
                 ),
               ),
@@ -251,12 +263,17 @@ class _SourcesPageState extends State<SourcesPage> {
   }
 
   Future<void> _act(CatalogItem item) async {
-    if (item.installedVersion != null && !item.updateAvailable) {
-      await widget.vault.uninstallPlugin(pluginId: item.id);
-    } else {
-      await widget.vault.installPlugin(pluginId: item.id, repoId: item.repoId);
-    }
-    await _load();
+    await _guarded('Could not update ${item.id}', () async {
+      if (item.installedVersion != null && !item.updateAvailable) {
+        await widget.vault.uninstallPlugin(pluginId: item.id);
+      } else {
+        await widget.vault.installPlugin(
+          pluginId: item.id,
+          repoId: item.repoId,
+        );
+      }
+      await _load();
+    });
   }
 }
 

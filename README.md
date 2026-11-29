@@ -13,7 +13,7 @@ None of them are signed. Android will ask you to allow installs from your browse
 ## First run
 
 1. Open the app and pick local mode (everything stays on your device) or sign in to your own server.
-2. Go to Settings → Sources and add a plugin repository. The main one is `https://github.com/Dewn5228/manga-vault-plugins/releases/download/latest/repo.json`.
+2. Go to Settings → Sources and add a plugin repository. The main one is `https://raw.githubusercontent.com/Dewn5228/manga-vault-plugins/refs/heads/main/dist/repo.json`.
 3. Install a source, search for something, start reading.
 
 ## What it does

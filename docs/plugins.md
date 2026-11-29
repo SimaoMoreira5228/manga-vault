@@ -3,7 +3,7 @@
 Manga Vault ships no scrapers. Add a repository URL in Settings → Sources:
 
 ```
-https://github.com/Dewn5228/manga-vault-plugins/releases/download/latest/repo.json
+https://raw.githubusercontent.com/Dewn5228/manga-vault-plugins/refs/heads/main/dist/repo.json
 ```
 
 The plugins live in their own repository, [manga-vault-plugins](https://github.com/Dewn5228/manga-vault-plugins), which builds and publishes them. Each plugin is a self-contained WASM component or Lua script, sandboxed at runtime.
