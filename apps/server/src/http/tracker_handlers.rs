@@ -36,7 +36,20 @@ pub async fn registry(State(_state): State<AppState>) -> ApiResult<Value> {
 }
 
 pub async fn my_trackers(State(state): State<AppState>, auth: Authenticated) -> ApiResult<Value> {
-	let accounts = state.vault.list_tracker_accounts(auth.user.id).await?;
+	let accounts: Vec<Value> = state
+		.vault
+		.list_tracker_accounts(auth.user.id)
+		.await?
+		.into_iter()
+		.map(|account| {
+			serde_json::json!({
+				"user_id": account.user_id,
+				"tracker_id": account.tracker_id,
+				"account_label": account.account_label,
+			})
+		})
+		.collect();
+
 	Ok(Json(serde_json::json!({ "accounts": accounts })))
 }
 
