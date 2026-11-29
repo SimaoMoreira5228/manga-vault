@@ -10,8 +10,8 @@ source-sdk = { workspace = true }
 source-manager = { workspace = true }
 jobs = { workspace = true }
 argon2 = { workspace = true }
+rand = { workspace = true }
 reqwest = { workspace = true }
-rand_core = { version = "0.6", features = ["getrandom"] }
 bcrypt = "0.19"
 dashmap = { workspace = true }
 serde = { workspace = true }

@@ -23,7 +23,7 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-ammonia = "4.1"
+ammonia = "4.2"
 domain = { path = "crates/domain" }
 application = { path = "crates/application" }
 persistence = { path = "crates/persistence" }
@@ -65,15 +65,15 @@ sea-orm-migration = { version = "2", features = [
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-argon2 = "0.5"
+argon2 = "0.6"
 aes-gcm = "0.11"
-rand = "0.9"
+rand = "0.10"
 urlencoding = "2"
 moka = { version = "0.12", features = ["future"] }
 bytes = "1"
 async-trait = "0.1"
 reqwest = { version = "0.13", features = ["charset", "http2", "json", "rustls", "system-proxy", "form", "query"] }
-scraper = "0.27"
+scraper = "0.29"
 mlua = { version = "0.12", features = [
     "lua54",
     "serde",
@@ -82,19 +82,19 @@ mlua = { version = "0.12", features = [
     "send",
     "error-send",
 ] }
-wasmtime = "48"
-wasmtime-wasi = "48"
-wasmtime-wasi-io = "48"
+wasmtime = "51"
+wasmtime-wasi = "51"
+wasmtime-wasi-io = "51"
 futures = "0.3"
 tokio-stream = { version = "0.1", features = ["sync"] }
 dashmap = "6"
-parking_lot = "0.12"
-toml = "1.1"
+parking_lot = "0.13"
+toml = "1.2"
 sha2 = "0.11"
 flate2 = "1"
 tar = "0.4"
 semver = "1"
-base64 = "0.22"
+base64 = "0.23"
 redis = { version = "1", features = ["tokio-comp"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite"] }
 

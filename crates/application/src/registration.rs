@@ -1,7 +1,6 @@
-use argon2::password_hash::{PasswordHasher, PasswordVerifier, SaltString};
+use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use domain::Session;
 use persistence::{InviteCodeRecord, RegistrationRepository, UserRepository};
-use rand_core::{OsRng, RngCore};
 
 use crate::{Vault, VaultError, VaultResult};
 
@@ -44,9 +43,8 @@ pub struct InviteInfo {
 }
 
 pub(crate) fn hash_password(password: &str) -> VaultResult<String> {
-	let salt = SaltString::generate(&mut OsRng);
 	argon2::Argon2::default()
-		.hash_password(password.as_bytes(), &salt)
+		.hash_password(password.as_bytes())
 		.map(|hash| hash.to_string())
 		.map_err(|_| VaultError::Conflict("password hashing failed".into()))
 }
@@ -69,8 +67,12 @@ pub fn verify_password(password: &str, stored: &str) -> bool {
 	if stored.starts_with("$2a$") || stored.starts_with("$2b$") || stored.starts_with("$2y$") {
 		return bcrypt::verify(password, stored).unwrap_or(false);
 	}
-	argon2::PasswordHash::new(stored)
-		.and_then(|parsed| argon2::Argon2::default().verify_password(password.as_bytes(), &parsed))
+	let Ok(parsed) = argon2::PasswordHash::new(stored) else {
+		return false;
+	};
+
+	argon2::Argon2::default()
+		.verify_password(password.as_bytes(), &parsed)
 		.is_ok()
 }
 
@@ -152,8 +154,7 @@ impl Vault {
 	}
 
 	pub async fn create_invite(&self, created_by: &str) -> VaultResult<InviteInfo> {
-		let mut bytes = [0u8; 10];
-		OsRng.fill_bytes(&mut bytes);
+		let bytes: [u8; 10] = rand::random();
 		let code = format!("mv-{}", bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>());
 		let record = self.db.create_invite(&code, created_by).await?;
 		Ok(invite_info(record))
@@ -182,5 +183,34 @@ fn invite_info(record: InviteCodeRecord) -> InviteInfo {
 		created_by: record.created_by,
 		created_at: record.created_at,
 		used_by: record.used_by,
+	}
+}
+
+#[cfg(test)]
+mod password_tests {
+	use super::{hash_password, verify_password};
+
+	const HASH_FROM_ARGON2_0_5: &str =
+		"$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$/HetJC6LZ4lnwgLB+wJSS2a9bFu2Kq4HxwNWzoJq2qU";
+
+	#[test]
+	fn hashes_stored_by_the_previous_argon2_release_still_verify() {
+		assert!(verify_password("correct horse battery", HASH_FROM_ARGON2_0_5));
+		assert!(!verify_password("wrong horse battery", HASH_FROM_ARGON2_0_5));
+	}
+
+	#[test]
+	fn a_fresh_hash_verifies_and_is_salted() {
+		let first = hash_password("correct horse battery").unwrap();
+		let second = hash_password("correct horse battery").unwrap();
+
+		assert!(verify_password("correct horse battery", &first));
+		assert!(!verify_password("another passphrase", &first));
+		assert_ne!(first, second);
+	}
+
+	#[test]
+	fn a_malformed_hash_never_verifies() {
+		assert!(!verify_password("anything", "not-a-hash"));
 	}
 }

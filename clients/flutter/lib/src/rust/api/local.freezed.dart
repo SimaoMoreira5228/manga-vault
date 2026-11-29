@@ -21,16 +21,21 @@ mixin _$ChapterBody {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody&&const DeepCollectionEquality().equals(other.field0, field0));
+  final _this = this as ChapterBody;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody&&const DeepCollectionEquality().equals(other.field0, _this.field0));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(field0));
+int get hashCode {
+  final _this = this as ChapterBody;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.field0));
+}
 
 @override
 String toString() {
-  return 'ChapterBody(field0: $field0)';
+  final _this = this as ChapterBody;
+  return 'ChapterBody(field0: ${_this.field0})';
 }
 
 
@@ -197,16 +202,18 @@ $ChapterBody_ImagesCopyWith<ChapterBody_Images> get copyWith => _$ChapterBody_Im
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody_Images&&const DeepCollectionEquality().equals(other._field0, _field0));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody_Images&&const DeepCollectionEquality().equals(other.field0, _field0));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_field0));
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_field0));
+}
 
 @override
 String toString() {
-  return 'ChapterBody.images(field0: $field0)';
+    return 'ChapterBody.images(field0: $field0)';
 }
 
 
@@ -263,16 +270,18 @@ $ChapterBody_HtmlCopyWith<ChapterBody_Html> get copyWith => _$ChapterBody_HtmlCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody_Html&&(identical(other.field0, field0) || other.field0 == field0));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ChapterBody_Html&&(identical(other.field0, field0) || other.field0 == field0));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,field0);
+int get hashCode {
+    return Object.hash(runtimeType,field0);
+}
 
 @override
 String toString() {
-  return 'ChapterBody.html(field0: $field0)';
+    return 'ChapterBody.html(field0: $field0)';
 }
 
 
