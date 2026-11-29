@@ -366,6 +366,7 @@ class _AggregatedSearchState extends State<AggregatedSearch> {
                             coverUrl: hit.coverUrl,
                             remoteUrl: hit.remoteUrl,
                             sourceId: group.sourceId,
+                            badge: hit.inLibrary ? 'In library' : null,
                             onTap: () => widget.onOpen(group.sourceId, hit),
                           );
                         },
@@ -569,6 +570,7 @@ class _SourceResultsState extends State<SourceResults> {
                         coverUrl: hit.coverUrl,
                         remoteUrl: hit.remoteUrl,
                         sourceId: widget.sourceId,
+                        badge: hit.inLibrary ? 'In library' : null,
                         onTap: () => widget.onOpen(hit),
                       );
                     },

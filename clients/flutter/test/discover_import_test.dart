@@ -21,6 +21,7 @@ List<WorkSummary> _trending(int count) => [
       sourceId: 'katana',
       title: 'Trend $index',
       remoteUrl: 'https://s/$index',
+      inLibrary: false,
     ),
 ];
 

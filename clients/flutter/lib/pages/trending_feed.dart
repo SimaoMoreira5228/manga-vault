@@ -182,7 +182,9 @@ class _TrendingFeedState extends State<TrendingFeed> {
                               remoteUrl: entry.remoteUrl,
                               kind: source.kind,
                               sourceId: sourceId,
-                              badge: '${index + 1}',
+                              badge: entry.inLibrary
+                  ? '${index + 1} · In library'
+                  : '${index + 1}',
                               onTap: () => widget.onOpen(sourceId, entry),
                             );
                           },

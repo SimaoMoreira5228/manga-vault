@@ -65,17 +65,18 @@ class FakeVault implements VaultService {
       authors: const [],
       genres: const [],
       chapters: const [],
+      inLibrary: false,
     );
   }
 
   @override
   Future<WorkDetails> getWork({required String workId}) async =>
-      works[workId] ??
-      (throw StateError('no fake work $workId'));
+      works[workId] ?? (throw StateError('no fake work $workId'));
 
   @override
-  Future<List<ReadingPosition>> positionsForWork({required String workId}) async =>
-      positions[workId] ?? const [];
+  Future<List<ReadingPosition>> positionsForWork({
+    required String workId,
+  }) async => positions[workId] ?? const [];
 
   @override
   Future<ChapterBody> chapterContent({required String chapterId}) async =>
@@ -84,11 +85,43 @@ class FakeVault implements VaultService {
   @override
   Future<String> translationMode() async => 'off';
 
-  @override
-  Future<void> markRead({required String chapterId}) async {}
+  final readMarks = <String>[];
+  final libraryChanges = <({String workId, bool added})>[];
+  final readIds = <String>{};
 
   @override
-  Future<void> savePosition({required String chapterId, required int page}) async {}
+  Future<void> markRead({required String chapterId}) async {
+    readMarks.add(chapterId);
+    readIds.add(chapterId);
+  }
+
+  @override
+  Future<List<String>> readChapters({required String workId}) async =>
+      readIds.toList();
+
+  @override
+  Future<List<String>> downloadedChapters({required String workId}) async =>
+      const [];
+
+  @override
+  bool get supportsDownloads => false;
+
+  @override
+  bool get supportsTrackers => false;
+
+  @override
+  Future<void> addToLibrary({required String workId}) async =>
+      libraryChanges.add((workId: workId, added: true));
+
+  @override
+  Future<void> removeFromLibrary({required String workId}) async =>
+      libraryChanges.add((workId: workId, added: false));
+
+  @override
+  Future<void> savePosition({
+    required String chapterId,
+    required int page,
+  }) async {}
 
   @override
   Future<Map<String, dynamic>> translateChapter({
@@ -168,18 +201,21 @@ class FakeVault implements VaultService {
   }
 
   @override
-  Future<VaultPage<LibraryItem>> listLibrary({
-    int offset = 0,
+  Future<LibraryCursorPage<LibraryItem>> listLibrary({
+    String? after,
     int limit = pageSize,
     LibraryFilter filter = const LibraryFilter(),
   }) async {
+    final offset = after == null ? 0 : int.parse(after);
     filters.add(filter);
     libraryOffsets.add(offset);
-    return VaultPage(
+    final count = total ?? items.length;
+    final next = offset + limit;
+    return LibraryCursorPage(
       items: _window(items, offset, limit),
-      total: total ?? items.length,
-      offset: offset,
+      total: count,
       limit: limit,
+      nextCursor: next < count ? '$next' : null,
     );
   }
 

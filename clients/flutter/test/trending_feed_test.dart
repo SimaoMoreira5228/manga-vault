@@ -20,8 +20,12 @@ const _novelfire = SourceSummary(
   kind: 'novel',
 );
 
-WorkSummary _work(String title) =>
-    WorkSummary(sourceId: _katana.id, title: title, remoteUrl: 'https://s/$title');
+WorkSummary _work(String title) => WorkSummary(
+  sourceId: _katana.id,
+  title: title,
+  remoteUrl: 'https://s/$title',
+  inLibrary: false,
+);
 
 Future<void> _pumpDiscover(WidgetTester tester, FakeVault vault) =>
     tester.pumpWidget(MaterialApp(home: DiscoverPage(vault: vault)));
@@ -37,9 +41,7 @@ void main() {
 
     expect(find.widgetWithText(Tab, 'Trending'), findsOneWidget);
     expect(find.widgetWithText(Tab, 'All'), findsOneWidget);
-    expect(vault.trendingRequests, [
-      (sourceId: 'katana', page: 1),
-    ]);
+    expect(vault.trendingRequests, [(sourceId: 'katana', page: 1)]);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(find.text('First'), findsOneWidget);

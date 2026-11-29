@@ -18,6 +18,7 @@ const _work = WorkDetails(
   authors: [],
   genres: [],
   chapters: [],
+  inLibrary: false,
 );
 
 FakeVault _readerVault() => FakeVault(

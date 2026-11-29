@@ -20,6 +20,7 @@ LibraryItem _item(int index) => LibraryItem(
     authors: const [],
     genres: const [],
     chapters: const [],
+    inLibrary: true,
   ),
 );
 
@@ -35,6 +36,7 @@ WorkSummary _work(int index) => WorkSummary(
   sourceId: 'katana',
   title: 'Trend $index',
   remoteUrl: 'https://s/$index',
+  inLibrary: false,
 );
 
 SessionInfo _device(int index) => SessionInfo(
@@ -193,7 +195,11 @@ void main() {
     ]);
     await tester.drag(find.byType(GridView), const Offset(0, 20000));
     await tester.pumpAndSettle();
-    expect(find.text('Trend 0'), findsOneWidget, reason: 'page 1 survives the append');
+    expect(
+      find.text('Trend 0'),
+      findsOneWidget,
+      reason: 'page 1 survives the append',
+    );
   });
 
   testWidgets('a failed page reports itself and retries on demand', (
