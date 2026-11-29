@@ -2,7 +2,7 @@
 FROM rust:1-slim AS build
 WORKDIR /src
 RUN apt-get update \
-	&& apt-get install -y --no-install-recommends pkg-config libssl-dev mold \
+	&& apt-get install -y --no-install-recommends pkg-config mold \
 	&& rm -rf /var/lib/apt/lists/*
 COPY .cargo .cargo
 COPY Cargo.toml Cargo.lock ./
@@ -16,7 +16,7 @@ RUN --mount=type=cache,id=manga-vault-cargo-registry,target=/usr/local/cargo/reg
 
 FROM debian:trixie-slim
 RUN apt-get update \
-	&& apt-get install -y --no-install-recommends ca-certificates libssl3t64 \
+	&& apt-get install -y --no-install-recommends ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/manga-vault /usr/local/bin/manga-vault
 ENV DATABASE_URL="sqlite:///data/manga-vault.db?mode=rwc" \

@@ -29,7 +29,9 @@ services:
 
   worker:
     image: manga-vault:latest
-    build: ..
+    pull_policy: never
+    depends_on:
+      - server
     network_mode: host
     restart: unless-stopped
     command: ["worker"]
