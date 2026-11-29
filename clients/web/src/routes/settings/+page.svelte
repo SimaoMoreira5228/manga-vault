@@ -689,6 +689,10 @@ async function clearTranslationSettings() {
 		{#if dataMessage}
 			<p class="body-md mt-3 text-secondary">{dataMessage}</p>
 		{/if}
+		<p class="body-md mt-6 text-on-surface-variant">
+			Server address for the apps:
+			<code class="mono-label text-on-surface">{API_BASE || window.location.origin}</code>
+		</p>
 		<TachiyomiImport />
 	</section>
 </div>

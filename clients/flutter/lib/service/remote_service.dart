@@ -178,7 +178,12 @@ class RemoteService implements VaultService {
               '$method $url failed (${response.statusCode}): $text',
           retryAfterHeader: response.headers.value('retry-after'),
         );
-      return text.isEmpty ? null : jsonDecode(text);
+      if (text.isEmpty) return null;
+      try {
+        return jsonDecode(text);
+      } on FormatException {
+        throw RemoteApiException(response.statusCode, notAServerMessage);
+      }
     } on TimeoutException {
       throw HttpException('$method $url timed out');
     } finally {

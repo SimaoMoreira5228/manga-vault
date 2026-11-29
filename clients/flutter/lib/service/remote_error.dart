@@ -17,6 +17,10 @@ class RemoteApiException implements Exception {
   String toString() => message;
 }
 
+const notAServerMessage =
+    "That address didn't answer like a Manga Vault server. If it's your "
+    'website, use the API address the website talks to instead.';
+
 RemoteApiException decodeRemoteApiException({
   required int statusCode,
   required String body,
@@ -32,9 +36,16 @@ RemoteApiException decodeRemoteApiException({
   final payload = decoded is Map<String, dynamic> ? decoded : const {};
   final error = payload['error'];
   final code = payload['code'];
+  final looksLikeAWebsite =
+      decoded is! Map<String, dynamic> &&
+      (statusCode == 404 || statusCode == 405 || statusCode < 400);
   return RemoteApiException(
     statusCode,
-    error is String ? error : fallbackMessage,
+    error is String
+        ? error
+        : looksLikeAWebsite
+        ? notAServerMessage
+        : fallbackMessage,
     code: code is String ? code : null,
     retryAfterSeconds: int.tryParse(retryAfterHeader ?? ''),
   );

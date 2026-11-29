@@ -40,4 +40,14 @@ void main() {
     expect(failure.code, 'too_many_requests');
     expect(failure.retryAfterSeconds, 42);
   });
+
+  test('an html page from a website is explained, not dumped', () {
+    final failure = decodeRemoteApiException(
+      statusCode: 404,
+      body: '<!doctype html><html><body>Not found</body></html>',
+      fallbackMessage: 'POST /api/auth/login failed (404): <html>',
+    );
+    expect(failure.message, notAServerMessage);
+    expect(failure.statusCode, 404);
+  });
 }
