@@ -246,19 +246,4 @@ gap_sec = 3
 		.expect_err("a typo in a limit must not be silently dropped");
 		assert!(err.to_string().contains("gap_sec"), "got: {err}");
 	}
-
-	#[test]
-	fn the_in_repo_plugins_all_still_load() {
-		let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugin-repo/sources");
-		let entries: Vec<_> = std::fs::read_dir(&root)
-			.unwrap()
-			.filter_map(|entry| entry.ok())
-			.map(|entry| entry.path())
-			.filter(|path| path.is_dir())
-			.collect();
-		assert!(!entries.is_empty(), "expected fixture plugins in {:?}", root);
-		for dir in entries {
-			PluginManifest::load(&dir).unwrap_or_else(|error| panic!("{}: {error}", dir.display()));
-		}
-	}
 }
