@@ -6,7 +6,7 @@ Nothing is bundled. You pick the sources, so the app is only as good as the plug
 
 ## Download
 
-Grab the latest build from [Releases](https://github.com/SimaoMoreira5228/manga-vault/releases): an Android APK (arm64), a Linux bundle, or a Windows zip. No macOS or iOS build yet.
+Grab the latest build from [Releases](https://github.com/SimaoMoreira5228/manga-vault/releases): an Android APK (arm64) and a Linux bundle, plus a Windows zip on some releases. No macOS or iOS build yet.
 
 None of them are signed. Android will ask you to allow installs from your browser, Windows may throw a SmartScreen warning at you, and updating Android over an older install sometimes means uninstalling first.
 

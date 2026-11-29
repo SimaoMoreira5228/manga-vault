@@ -7,6 +7,10 @@ on:
         description: Mark the release as a pre-release
         type: boolean
         default: true
+      windows:
+        description: Also build the Windows zip (slow on a cold cache)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -68,6 +72,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.6
           channel: stable
           cache: true
 
@@ -131,6 +136,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.6
           channel: stable
           cache: true
 
@@ -165,6 +171,7 @@ jobs:
           path: dist/*
 
   windows:
+    if: ${{ inputs.windows }}
     needs: [version, checks]
     runs-on: windows-latest
     steps:
@@ -172,6 +179,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.47.6
           channel: stable
           cache: true
 
@@ -205,6 +213,7 @@ jobs:
 
   publish:
     needs: [version, android, linux, windows]
+    if: ${{ !cancelled() && needs.android.result == 'success' && needs.linux.result == 'success' && (needs.windows.result == 'success' || needs.windows.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
