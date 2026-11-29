@@ -34,7 +34,6 @@ source-manager = { path = "crates/source-manager" }
 source-throttle = { path = "crates/source-throttle" }
 source-updater = { path = "crates/source-updater" }
 jobs = { path = "crates/jobs" }
-core-ffi = { path = "crates/core-ffi" }
 translation = { path = "crates/translation" }
 trackers = { path = "crates/trackers" }
 
@@ -98,10 +97,6 @@ semver = "1"
 base64 = "0.23"
 redis = { version = "1", features = ["tokio-comp"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "sqlite"] }
-
-[workspace.lints.clippy]
-all = { level = "warn" }
-pedantic = { level = "warn" }
 
 [profile.release]
 opt-level = 3
