@@ -7,6 +7,7 @@ class WorkSummaryMapper {
     title: raw['title'] as String,
     remoteUrl: raw['remote_url'] as String,
     coverUrl: raw['cover_url'] as String?,
+    inLibrary: raw['in_library'] as bool? ?? false,
   );
 }
 
@@ -17,12 +18,14 @@ class WorkDetailsMapper {
     readIds: [
       for (final id in payload['read_chapter_ids'] as List) id as String,
     ],
+    inLibrary: payload['library_entry'] != null,
   );
 
   static WorkDetails fromWork(
     dynamic work, {
     List<dynamic>? chapters,
     List<String> readIds = const [],
+    bool inLibrary = false,
   }) => WorkDetails(
     id: work['id'] as String,
     sourceId: work['source_id'] as String,
@@ -46,5 +49,6 @@ class WorkDetailsMapper {
           sortIndex: chapter['sort_index'] as int,
         ),
     ],
+    inLibrary: inLibrary,
   );
 }

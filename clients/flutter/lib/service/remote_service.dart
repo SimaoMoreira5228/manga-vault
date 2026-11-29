@@ -274,7 +274,7 @@ class RemoteService implements VaultService {
         for (final raw in payload['entries'] as List)
           LibraryItem(
             entryId: raw[0]['id'] as String,
-            work: WorkDetailsMapper.fromWork(raw[1]),
+            work: WorkDetailsMapper.fromWork(raw[1], inLibrary: true),
           ),
       ],
       total: payload['total'] as int,

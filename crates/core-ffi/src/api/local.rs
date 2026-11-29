@@ -49,6 +49,7 @@ pub struct WorkSummary {
 	pub title: String,
 	pub remote_url: String,
 	pub cover_url: Option<String>,
+	pub in_library: bool,
 }
 
 pub struct ReadingStats {
@@ -93,6 +94,7 @@ pub struct WorkDetails {
 	pub description: Option<String>,
 	pub genres: Vec<String>,
 	pub chapters: Vec<ChapterSummary>,
+	pub in_library: bool,
 }
 
 pub struct LibraryItem {
@@ -140,7 +142,7 @@ impl LocalVault {
 		}
 	}
 
-	fn work_details(work: &domain::Work, chapters: &[domain::Chapter]) -> WorkDetails {
+	fn work_details(work: &domain::Work, chapters: &[domain::Chapter], in_library: bool) -> WorkDetails {
 		WorkDetails {
 			id: work.id.to_string(),
 			source_id: work.source_id.clone(),
@@ -156,6 +158,7 @@ impl LocalVault {
 			description: work.description.clone(),
 			genres: work.genres.clone(),
 			chapters: chapters.iter().map(Self::chapter_summary).collect(),
+			in_library,
 		}
 	}
 
@@ -165,7 +168,8 @@ impl LocalVault {
 
 	pub async fn search_source(&self, source_id: String, query: String, page: u32) -> anyhow::Result<Vec<WorkSummary>> {
 		let works = self.vault.search_source(&source_id, &query, page).await?;
-		Ok(works
+		let flagged = self.vault.flag_library_membership(self.user_id, &source_id, works).await?;
+		Ok(flagged
 			.into_iter()
 			.map(|work| WorkSummary {
 				id: None,
@@ -173,13 +177,15 @@ impl LocalVault {
 				title: work.title,
 				remote_url: work.remote_url,
 				cover_url: work.cover_url,
+				in_library: work.in_library,
 			})
 			.collect())
 	}
 
 	pub async fn latest_source(&self, source_id: String, page: u32) -> anyhow::Result<Vec<WorkSummary>> {
 		let works = self.vault.latest_page(&source_id, page).await?;
-		Ok(works
+		let flagged = self.vault.flag_library_membership(self.user_id, &source_id, works).await?;
+		Ok(flagged
 			.into_iter()
 			.map(|work| WorkSummary {
 				id: None,
@@ -187,13 +193,15 @@ impl LocalVault {
 				title: work.title,
 				remote_url: work.remote_url,
 				cover_url: work.cover_url,
+				in_library: work.in_library,
 			})
 			.collect())
 	}
 
 	pub async fn trending_source(&self, source_id: String, page: u32) -> anyhow::Result<Vec<WorkSummary>> {
 		let works = self.vault.trending_page(&source_id, page).await?;
-		Ok(works
+		let flagged = self.vault.flag_library_membership(self.user_id, &source_id, works).await?;
+		Ok(flagged
 			.into_iter()
 			.map(|work| WorkSummary {
 				id: None,
@@ -201,6 +209,7 @@ impl LocalVault {
 				title: work.title,
 				remote_url: work.remote_url,
 				cover_url: work.cover_url,
+				in_library: work.in_library,
 			})
 			.collect())
 	}
@@ -296,13 +305,15 @@ impl LocalVault {
 	pub async fn import_work(&self, source_id: String, remote_url: String) -> anyhow::Result<WorkDetails> {
 		let work = self.vault.import_work(&source_id, &remote_url).await?;
 		let (_, chapters) = self.vault.get_work(work.id).await?;
-		Ok(Self::work_details(&work, &chapters))
+		let in_library = self.vault.library_entry(self.user_id, work.id).await?.is_some();
+		Ok(Self::work_details(&work, &chapters, in_library))
 	}
 
 	pub async fn get_work(&self, work_id: String) -> anyhow::Result<WorkDetails> {
 		let id: domain::WorkId = work_id.parse()?;
 		let (work, chapters) = self.vault.get_work(id).await?;
-		Ok(Self::work_details(&work, &chapters))
+		let in_library = self.vault.library_entry(self.user_id, id).await?.is_some();
+		Ok(Self::work_details(&work, &chapters, in_library))
 	}
 
 	pub async fn chapter_content(&self, chapter_id: String) -> anyhow::Result<ChapterBody> {
@@ -512,7 +523,7 @@ impl LocalVault {
 			items.push(LibraryItem {
 				entry_id: entry.id.to_string(),
 				category_id: entry.category_id.map(|id| id.to_string()),
-				work: Self::work_details(&work, &chapters),
+				work: Self::work_details(&work, &chapters, true),
 			});
 		}
 		Ok(LibraryPage {

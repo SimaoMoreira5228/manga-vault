@@ -587,6 +587,7 @@ class WorkDetails {
   final String? description;
   final List<String> genres;
   final List<ChapterSummary> chapters;
+  final bool inLibrary;
 
   const WorkDetails({
     required this.id,
@@ -600,6 +601,7 @@ class WorkDetails {
     this.description,
     required this.genres,
     required this.chapters,
+    required this.inLibrary,
   });
 
   @override
@@ -614,7 +616,8 @@ class WorkDetails {
       status.hashCode ^
       description.hashCode ^
       genres.hashCode ^
-      chapters.hashCode;
+      chapters.hashCode ^
+      inLibrary.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -631,7 +634,8 @@ class WorkDetails {
           status == other.status &&
           description == other.description &&
           genres == other.genres &&
-          chapters == other.chapters;
+          chapters == other.chapters &&
+          inLibrary == other.inLibrary;
 }
 
 class WorkOverview {
@@ -665,6 +669,7 @@ class WorkSummary {
   final String title;
   final String remoteUrl;
   final String? coverUrl;
+  final bool inLibrary;
 
   const WorkSummary({
     this.id,
@@ -672,6 +677,7 @@ class WorkSummary {
     required this.title,
     required this.remoteUrl,
     this.coverUrl,
+    required this.inLibrary,
   });
 
   @override
@@ -680,7 +686,8 @@ class WorkSummary {
       sourceId.hashCode ^
       title.hashCode ^
       remoteUrl.hashCode ^
-      coverUrl.hashCode;
+      coverUrl.hashCode ^
+      inLibrary.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -691,5 +698,6 @@ class WorkSummary {
           sourceId == other.sourceId &&
           title == other.title &&
           remoteUrl == other.remoteUrl &&
-          coverUrl == other.coverUrl;
+          coverUrl == other.coverUrl &&
+          inLibrary == other.inLibrary;
 }

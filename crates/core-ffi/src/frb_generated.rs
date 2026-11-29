@@ -26,11 +26,10 @@
 
 // Section: imports
 
+use crate::api::local::*;
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
 use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
-
-use crate::api::local::*;
 
 // Section: boilerplate
 
@@ -2955,6 +2954,7 @@ impl SseDecode for crate::api::local::WorkDetails {
 		let mut var_description = <Option<String>>::sse_decode(deserializer);
 		let mut var_genres = <Vec<String>>::sse_decode(deserializer);
 		let mut var_chapters = <Vec<crate::api::local::ChapterSummary>>::sse_decode(deserializer);
+		let mut var_inLibrary = <bool>::sse_decode(deserializer);
 		return crate::api::local::WorkDetails {
 			id: var_id,
 			source_id: var_sourceId,
@@ -2967,6 +2967,7 @@ impl SseDecode for crate::api::local::WorkDetails {
 			description: var_description,
 			genres: var_genres,
 			chapters: var_chapters,
+			in_library: var_inLibrary,
 		};
 	}
 }
@@ -2993,12 +2994,14 @@ impl SseDecode for crate::api::local::WorkSummary {
 		let mut var_title = <String>::sse_decode(deserializer);
 		let mut var_remoteUrl = <String>::sse_decode(deserializer);
 		let mut var_coverUrl = <Option<String>>::sse_decode(deserializer);
+		let mut var_inLibrary = <bool>::sse_decode(deserializer);
 		return crate::api::local::WorkSummary {
 			id: var_id,
 			source_id: var_sourceId,
 			title: var_title,
 			remote_url: var_remoteUrl,
 			cover_url: var_coverUrl,
+			in_library: var_inLibrary,
 		};
 	}
 }
@@ -3400,6 +3403,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::local::WorkDetails {
 			self.description.into_into_dart().into_dart(),
 			self.genres.into_into_dart().into_dart(),
 			self.chapters.into_into_dart().into_dart(),
+			self.in_library.into_into_dart().into_dart(),
 		]
 		.into_dart()
 	}
@@ -3436,6 +3440,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::local::WorkSummary {
 			self.title.into_into_dart().into_dart(),
 			self.remote_url.into_into_dart().into_dart(),
 			self.cover_url.into_into_dart().into_dart(),
+			self.in_library.into_into_dart().into_dart(),
 		]
 		.into_dart()
 	}
@@ -3877,6 +3882,7 @@ impl SseEncode for crate::api::local::WorkDetails {
 		<Option<String>>::sse_encode(self.description, serializer);
 		<Vec<String>>::sse_encode(self.genres, serializer);
 		<Vec<crate::api::local::ChapterSummary>>::sse_encode(self.chapters, serializer);
+		<bool>::sse_encode(self.in_library, serializer);
 	}
 }
 
@@ -3897,6 +3903,7 @@ impl SseEncode for crate::api::local::WorkSummary {
 		<String>::sse_encode(self.title, serializer);
 		<String>::sse_encode(self.remote_url, serializer);
 		<Option<String>>::sse_encode(self.cover_url, serializer);
+		<bool>::sse_encode(self.in_library, serializer);
 	}
 }
 
@@ -3914,12 +3921,11 @@ mod io {
 
 	// Section: imports
 
+	use super::*;
+	use crate::api::local::*;
 	use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
 	use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
 	use flutter_rust_bridge::{Handler, IntoIntoDart};
-
-	use super::*;
-	use crate::api::local::*;
 
 	// Section: boilerplate
 
@@ -3950,13 +3956,13 @@ mod web {
 
 	// Section: imports
 
-	use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-	use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-	use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco, wasm_bindgen};
-	use flutter_rust_bridge::{Handler, IntoIntoDart};
-
 	use super::*;
 	use crate::api::local::*;
+	use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
+	use flutter_rust_bridge::for_generated::wasm_bindgen;
+	use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
+	use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+	use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 	// Section: boilerplate
 

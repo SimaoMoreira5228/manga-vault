@@ -2749,8 +2749,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WorkDetails dco_decode_work_details(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return WorkDetails(
       id: dco_decode_String(arr[0]),
       sourceId: dco_decode_String(arr[1]),
@@ -2763,6 +2763,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       description: dco_decode_opt_String(arr[8]),
       genres: dco_decode_list_String(arr[9]),
       chapters: dco_decode_list_chapter_summary(arr[10]),
+      inLibrary: dco_decode_bool(arr[11]),
     );
   }
 
@@ -2783,14 +2784,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WorkSummary dco_decode_work_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return WorkSummary(
       id: dco_decode_opt_String(arr[0]),
       sourceId: dco_decode_String(arr[1]),
       title: dco_decode_String(arr[2]),
       remoteUrl: dco_decode_String(arr[3]),
       coverUrl: dco_decode_opt_String(arr[4]),
+      inLibrary: dco_decode_bool(arr[5]),
     );
   }
 
@@ -3360,6 +3362,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_description = sse_decode_opt_String(deserializer);
     var var_genres = sse_decode_list_String(deserializer);
     var var_chapters = sse_decode_list_chapter_summary(deserializer);
+    var var_inLibrary = sse_decode_bool(deserializer);
     return WorkDetails(
       id: var_id,
       sourceId: var_sourceId,
@@ -3372,6 +3375,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       description: var_description,
       genres: var_genres,
       chapters: var_chapters,
+      inLibrary: var_inLibrary,
     );
   }
 
@@ -3396,12 +3400,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_title = sse_decode_String(deserializer);
     var var_remoteUrl = sse_decode_String(deserializer);
     var var_coverUrl = sse_decode_opt_String(deserializer);
+    var var_inLibrary = sse_decode_bool(deserializer);
     return WorkSummary(
       id: var_id,
       sourceId: var_sourceId,
       title: var_title,
       remoteUrl: var_remoteUrl,
       coverUrl: var_coverUrl,
+      inLibrary: var_inLibrary,
     );
   }
 
@@ -3903,6 +3909,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.description, serializer);
     sse_encode_list_String(self.genres, serializer);
     sse_encode_list_chapter_summary(self.chapters, serializer);
+    sse_encode_bool(self.inLibrary, serializer);
   }
 
   @protected
@@ -3921,6 +3928,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.title, serializer);
     sse_encode_String(self.remoteUrl, serializer);
     sse_encode_opt_String(self.coverUrl, serializer);
+    sse_encode_bool(self.inLibrary, serializer);
   }
 
   @protected
