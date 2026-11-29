@@ -89,6 +89,10 @@ class LocalService implements VaultService {
   }
 
   @override
+  Future<UpdatesFeed> updates({int offset = 0, int limit = pageSize}) =>
+      _vault.updates(offset: BigInt.from(offset), limit: limit);
+
+  @override
   Future<VaultPage<HistoryEntry>> history({
     int offset = 0,
     int limit = pageSize,

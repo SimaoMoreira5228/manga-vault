@@ -11,6 +11,29 @@ import 'reader_page.dart';
 import 'skeletons.dart';
 import 'track_dialog.dart';
 
+Future<void> openWorkPage(
+  BuildContext context, {
+  required VaultService vault,
+  required String workId,
+  RemoteService? remote,
+}) async {
+  final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final details = await vault.getWork(workId: workId);
+    await navigator.push(
+      MaterialPageRoute(
+        builder: (_) =>
+            WorkPage(vault: vault, remote: remote, details: details),
+      ),
+    );
+  } catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Could not open the work: $error')),
+    );
+  }
+}
+
 class WorkPage extends StatefulWidget {
   const WorkPage({
     super.key,

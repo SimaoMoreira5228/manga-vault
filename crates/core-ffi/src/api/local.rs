@@ -591,6 +591,28 @@ impl LocalVault {
 		})
 	}
 
+	pub async fn updates(&self, offset: u64, limit: Option<u32>) -> anyhow::Result<UpdatesFeed> {
+		let limit = limit.unwrap_or(60).min(200);
+		let page = self.vault.updates_page(self.user_id, offset, u64::from(limit)).await?;
+		Ok(UpdatesFeed {
+			items: page
+				.items
+				.into_iter()
+				.map(|item| UpdateEntry {
+					chapter_id: item.chapter.id.to_string(),
+					chapter_title: item.chapter.title,
+					found_at: item.chapter.created_at.to_rfc3339(),
+					work_id: item.work.id.to_string(),
+					work_title: item.work.title,
+					cover_url: item.work.cover_url,
+					remote_url: item.work.remote_url,
+					read: item.read,
+				})
+				.collect(),
+			has_more: page.has_more,
+		})
+	}
+
 	pub fn plugin_repos(&self) -> Vec<PluginRepo> {
 		self.updater
 			.list_repos()
@@ -739,6 +761,22 @@ pub struct HistoryItem {
 	pub work_id: String,
 	pub work_title: String,
 	pub kind: String,
+}
+
+pub struct UpdatesFeed {
+	pub items: Vec<UpdateEntry>,
+	pub has_more: bool,
+}
+
+pub struct UpdateEntry {
+	pub chapter_id: String,
+	pub chapter_title: String,
+	pub found_at: String,
+	pub work_id: String,
+	pub work_title: String,
+	pub cover_url: Option<String>,
+	pub remote_url: String,
+	pub read: bool,
 }
 
 pub struct ReadingPosition {

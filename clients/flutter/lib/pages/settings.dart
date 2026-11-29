@@ -14,6 +14,8 @@ import '../service/vault_service.dart';
 import 'appearance_section.dart';
 import 'server_sign_in.dart';
 import 'sessions_section.dart';
+import 'local_archive.dart';
+import 'sources.dart';
 import 'stats.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -243,6 +245,27 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.extension_outlined),
+              title: const Text('Plugins'),
+              subtitle: const Text('Install and update sources.'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SourcesPage(vault: widget.service),
+                ),
+              ),
+            ),
+            if (widget.isLocal)
+              ListTile(
+                leading: const Icon(Icons.folder_outlined),
+                title: const Text('Local files'),
+                subtitle: const Text('Read CBZ archives and image folders.'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => LocalArchivePage(vault: widget.service),
+                  ),
+                ),
+              ),
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text(

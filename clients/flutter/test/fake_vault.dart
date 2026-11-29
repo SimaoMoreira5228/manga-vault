@@ -219,6 +219,26 @@ class FakeVault implements VaultService {
     );
   }
 
+  final List<UpdateEntry> updateEntries = [];
+  final updateOffsets = <int>[];
+  int refreshAllCalls = 0;
+
+  @override
+  Future<UpdatesFeed> updates({int offset = 0, int limit = pageSize}) async {
+    updateOffsets.add(offset);
+    final window = _window(updateEntries, offset, limit);
+    return UpdatesFeed(
+      items: window,
+      hasMore: offset + limit < updateEntries.length,
+    );
+  }
+
+  @override
+  Future<int> refreshAllLibrary() async {
+    refreshAllCalls += 1;
+    return items.length;
+  }
+
   @override
   Future<VaultPage<HistoryEntry>> history({
     int offset = 0,

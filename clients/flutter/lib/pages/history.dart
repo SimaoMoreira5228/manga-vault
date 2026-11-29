@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../service/day_label.dart';
+import '../service/remote_service.dart';
 import '../service/vault_service.dart';
 import 'list_footer.dart';
 import 'skeletons.dart';
+import 'work_page.dart';
 
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key, required this.vault});
+  const HistoryPage({super.key, required this.vault, this.remote});
 
   final VaultService vault;
+  final RemoteService? remote;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -79,16 +83,6 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
-  String _dayLabel(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
-    final d = DateTime(date.year, date.month, date.day);
-    if (d == today) return 'Today';
-    if (d == yesterday) return 'Yesterday';
-    return '${date.day}/${date.month}/${date.year}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final shown = entries;
@@ -133,7 +127,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   final showDay =
                       readAt != null &&
                       (previous == null ||
-                          _dayLabel(previous) != _dayLabel(readAt));
+                          dayLabel(previous) != dayLabel(readAt));
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -141,7 +135,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                           child: Text(
-                            _dayLabel(readAt),
+                            dayLabel(readAt),
                             style: Theme.of(context).textTheme.titleSmall,
                           ),
                         ),
@@ -155,6 +149,12 @@ class _HistoryPageState extends State<HistoryPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         leading: const Icon(Icons.history),
+                        onTap: () => openWorkPage(
+                          context,
+                          vault: widget.vault,
+                          remote: widget.remote,
+                          workId: entry.workId,
+                        ),
                         trailing: readAt == null
                             ? null
                             : Text(

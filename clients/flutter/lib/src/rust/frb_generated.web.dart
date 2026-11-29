@@ -142,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SourceSummary> dco_decode_list_source_summary(dynamic raw);
 
   @protected
+  List<UpdateEntry> dco_decode_list_update_entry(dynamic raw);
+
+  @protected
   List<WorkOverview> dco_decode_list_work_overview(dynamic raw);
 
   @protected
@@ -179,6 +182,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  UpdateEntry dco_decode_update_entry(dynamic raw);
+
+  @protected
+  UpdatesFeed dco_decode_updates_feed(dynamic raw);
 
   @protected
   BigInt dco_decode_usize(dynamic raw);
@@ -323,6 +332,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<UpdateEntry> sse_decode_list_update_entry(SseDeserializer deserializer);
+
+  @protected
   List<WorkOverview> sse_decode_list_work_overview(
     SseDeserializer deserializer,
   );
@@ -362,6 +374,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UpdateEntry sse_decode_update_entry(SseDeserializer deserializer);
+
+  @protected
+  UpdatesFeed sse_decode_updates_feed(SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_usize(SseDeserializer deserializer);
@@ -548,6 +566,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_update_entry(
+    List<UpdateEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_work_overview(
     List<WorkOverview> self,
     SseSerializer serializer,
@@ -597,6 +621,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_update_entry(UpdateEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_updates_feed(UpdatesFeed self, SseSerializer serializer);
 
   @protected
   void sse_encode_usize(BigInt self, SseSerializer serializer);

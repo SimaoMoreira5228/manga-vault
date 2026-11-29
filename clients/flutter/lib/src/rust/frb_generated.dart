@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.12.0';
 
   @override
-  int get rustContentHash => -2122652470;
+  int get rustContentHash => 1521293282;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -337,6 +337,12 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiLocalLocalVaultUninstallPlugin({
     required LocalVault that,
     required String pluginId,
+  });
+
+  Future<UpdatesFeed> crateApiLocalLocalVaultUpdates({
+    required LocalVault that,
+    required BigInt offset,
+    int? limit,
   });
 
   Future<LocalVault> crateApiLocalStart({
@@ -2279,6 +2285,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<UpdatesFeed> crateApiLocalLocalVaultUpdates({
+    required LocalVault that,
+    required BigInt offset,
+    int? limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerLocalVault(
+            that,
+            serializer,
+          );
+          sse_encode_u_64(offset, serializer);
+          sse_encode_opt_box_autoadd_u_32(limit, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 51,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_updates_feed,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLocalLocalVaultUpdatesConstMeta,
+        argValues: [that, offset, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLocalLocalVaultUpdatesConstMeta =>
+      const TaskConstMeta(
+        debugName: "LocalVault_updates",
+        argNames: ["that", "offset", "limit"],
+      );
+
+  @override
   Future<LocalVault> crateApiLocalStart({
     required String dataDir,
     required String pluginsDir,
@@ -2292,7 +2338,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 52,
             port: port_,
           );
         },
@@ -2626,6 +2672,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<UpdateEntry> dco_decode_list_update_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_update_entry).toList();
+  }
+
+  @protected
   List<WorkOverview> dco_decode_list_work_overview(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_work_overview).toList();
@@ -2737,6 +2789,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  UpdateEntry dco_decode_update_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return UpdateEntry(
+      chapterId: dco_decode_String(arr[0]),
+      chapterTitle: dco_decode_String(arr[1]),
+      foundAt: dco_decode_String(arr[2]),
+      workId: dco_decode_String(arr[3]),
+      workTitle: dco_decode_String(arr[4]),
+      coverUrl: dco_decode_opt_String(arr[5]),
+      remoteUrl: dco_decode_String(arr[6]),
+      read: dco_decode_bool(arr[7]),
+    );
+  }
+
+  @protected
+  UpdatesFeed dco_decode_updates_feed(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return UpdatesFeed(
+      items: dco_decode_list_update_entry(arr[0]),
+      hasMore: dco_decode_bool(arr[1]),
+    );
   }
 
   @protected
@@ -3216,6 +3298,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<UpdateEntry> sse_decode_list_update_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <UpdateEntry>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_update_entry(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<WorkOverview> sse_decode_list_work_overview(
     SseDeserializer deserializer,
   ) {
@@ -3340,6 +3434,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_decode_unit(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  UpdateEntry sse_decode_update_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_chapterId = sse_decode_String(deserializer);
+    var var_chapterTitle = sse_decode_String(deserializer);
+    var var_foundAt = sse_decode_String(deserializer);
+    var var_workId = sse_decode_String(deserializer);
+    var var_workTitle = sse_decode_String(deserializer);
+    var var_coverUrl = sse_decode_opt_String(deserializer);
+    var var_remoteUrl = sse_decode_String(deserializer);
+    var var_read = sse_decode_bool(deserializer);
+    return UpdateEntry(
+      chapterId: var_chapterId,
+      chapterTitle: var_chapterTitle,
+      foundAt: var_foundAt,
+      workId: var_workId,
+      workTitle: var_workTitle,
+      coverUrl: var_coverUrl,
+      remoteUrl: var_remoteUrl,
+      read: var_read,
+    );
+  }
+
+  @protected
+  UpdatesFeed sse_decode_updates_feed(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_items = sse_decode_list_update_entry(deserializer);
+    var var_hasMore = sse_decode_bool(deserializer);
+    return UpdatesFeed(items: var_items, hasMore: var_hasMore);
   }
 
   @protected
@@ -3776,6 +3901,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_update_entry(
+    List<UpdateEntry> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_update_entry(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_work_overview(
     List<WorkOverview> self,
     SseSerializer serializer,
@@ -3887,6 +4024,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_unit(void self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_update_entry(UpdateEntry self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.chapterId, serializer);
+    sse_encode_String(self.chapterTitle, serializer);
+    sse_encode_String(self.foundAt, serializer);
+    sse_encode_String(self.workId, serializer);
+    sse_encode_String(self.workTitle, serializer);
+    sse_encode_opt_String(self.coverUrl, serializer);
+    sse_encode_String(self.remoteUrl, serializer);
+    sse_encode_bool(self.read, serializer);
+  }
+
+  @protected
+  void sse_encode_updates_feed(UpdatesFeed self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_update_entry(self.items, serializer);
+    sse_encode_bool(self.hasMore, serializer);
   }
 
   @protected
@@ -4236,4 +4393,9 @@ class LocalVaultImpl extends RustOpaque implements LocalVault {
       .instance
       .api
       .crateApiLocalLocalVaultUninstallPlugin(that: this, pluginId: pluginId);
+
+  Future<UpdatesFeed> updates({required BigInt offset, int? limit}) => RustLib
+      .instance
+      .api
+      .crateApiLocalLocalVaultUpdates(that: this, offset: offset, limit: limit);
 }

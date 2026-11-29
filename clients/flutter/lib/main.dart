@@ -7,12 +7,11 @@ import 'package:path_provider/path_provider.dart';
 import 'pages/discover.dart';
 import 'pages/history.dart';
 import 'pages/library.dart';
-import 'pages/local_archive.dart';
 import 'service/app_prefs.dart';
 import 'pages/profile_picker.dart';
 import 'pages/server_sign_in.dart';
 import 'pages/settings.dart';
-import 'pages/sources.dart';
+import 'pages/updates.dart';
 import 'pages/work_page.dart';
 import 'service/local_service.dart';
 import 'service/remote_service.dart';
@@ -373,19 +372,19 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         icon: Icons.collections_bookmark_outlined,
         label: 'Library',
       ),
+      const NavigationSection(
+        icon: Icons.new_releases_outlined,
+        label: 'Updates',
+      ),
       const NavigationSection(icon: Icons.history, label: 'History'),
-      const NavigationSection(icon: Icons.extension_outlined, label: 'Plugins'),
-      if (widget.isLocal)
-        const NavigationSection(icon: Icons.folder_outlined, label: 'Local'),
       const NavigationSection(icon: Icons.settings_outlined, label: 'Settings'),
     ];
     return Scaffold(
       body: switch (tab) {
         0 => DiscoverPage(vault: widget.service, remote: widget.linkedRemote),
         1 => LibraryPage(vault: widget.service, remote: widget.linkedRemote),
-        2 => HistoryPage(vault: widget.service),
-        3 => SourcesPage(vault: widget.service),
-        4 when widget.isLocal => LocalArchivePage(vault: widget.service),
+        2 => UpdatesPage(vault: widget.service, remote: widget.linkedRemote),
+        3 => HistoryPage(vault: widget.service, remote: widget.linkedRemote),
         _ => SettingsPage(
           service: widget.service,
           isLocal: widget.isLocal,

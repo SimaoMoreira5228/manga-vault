@@ -315,6 +315,27 @@ class RemoteService implements VaultService {
   );
 
   @override
+  Future<UpdatesFeed> updates({int offset = 0, int limit = pageSize}) async {
+    final payload = await _send('GET', '/api/me/updates?offset=$offset&limit=$limit');
+    return UpdatesFeed(
+      items: [
+        for (final row in payload['items'] as List)
+          UpdateEntry(
+            chapterId: row['chapter']['id'] as String,
+            chapterTitle: row['chapter']['title'] as String,
+            foundAt: row['chapter']['created_at'] as String,
+            workId: row['work']['id'] as String,
+            workTitle: row['work']['title'] as String,
+            coverUrl: row['work']['cover_url'] as String?,
+            remoteUrl: row['work']['remote_url'] as String,
+            read: row['read'] as bool,
+          ),
+      ],
+      hasMore: payload['has_more'] as bool,
+    );
+  }
+
+  @override
   Future<ReadingStatsSummary> readingStats() async {
     final payload = await _send('GET', '/api/me/stats');
     return ReadingStatsSummary(

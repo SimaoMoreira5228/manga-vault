@@ -161,6 +161,7 @@ abstract class VaultService {
   });
   Future<Map<String, ChapterProgressStats>> libraryOverview();
   Future<VaultPage<HistoryEntry>> history({int offset, int limit});
+  Future<UpdatesFeed> updates({int offset, int limit});
   Future<ReadingStatsSummary> readingStats();
   Future<int> refreshAllLibrary();
   Future<List<CategoryInfo>> listCategories();

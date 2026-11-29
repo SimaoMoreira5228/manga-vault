@@ -157,6 +157,8 @@ abstract class LocalVault implements RustOpaqueInterface {
   });
 
   Future<bool> uninstallPlugin({required String pluginId});
+
+  Future<UpdatesFeed> updates({required BigInt offset, int? limit});
 }
 
 class CatalogItem {
@@ -573,6 +575,71 @@ class SourceSummary {
           name == other.name &&
           version == other.version &&
           kind == other.kind;
+}
+
+class UpdateEntry {
+  final String chapterId;
+  final String chapterTitle;
+  final String foundAt;
+  final String workId;
+  final String workTitle;
+  final String? coverUrl;
+  final String remoteUrl;
+  final bool read;
+
+  const UpdateEntry({
+    required this.chapterId,
+    required this.chapterTitle,
+    required this.foundAt,
+    required this.workId,
+    required this.workTitle,
+    this.coverUrl,
+    required this.remoteUrl,
+    required this.read,
+  });
+
+  @override
+  int get hashCode =>
+      chapterId.hashCode ^
+      chapterTitle.hashCode ^
+      foundAt.hashCode ^
+      workId.hashCode ^
+      workTitle.hashCode ^
+      coverUrl.hashCode ^
+      remoteUrl.hashCode ^
+      read.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdateEntry &&
+          runtimeType == other.runtimeType &&
+          chapterId == other.chapterId &&
+          chapterTitle == other.chapterTitle &&
+          foundAt == other.foundAt &&
+          workId == other.workId &&
+          workTitle == other.workTitle &&
+          coverUrl == other.coverUrl &&
+          remoteUrl == other.remoteUrl &&
+          read == other.read;
+}
+
+class UpdatesFeed {
+  final List<UpdateEntry> items;
+  final bool hasMore;
+
+  const UpdatesFeed({required this.items, required this.hasMore});
+
+  @override
+  int get hashCode => items.hashCode ^ hasMore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdatesFeed &&
+          runtimeType == other.runtimeType &&
+          items == other.items &&
+          hasMore == other.hasMore;
 }
 
 class WorkDetails {
