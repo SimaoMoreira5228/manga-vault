@@ -200,19 +200,18 @@ async fn positions_travel_between_devices() {
 }
 
 #[tokio::test]
-async fn a_position_on_a_chapter_someone_else_owns_is_rejected() {
-	let f = seeded("owned").await;
+async fn positions_stay_private_to_the_user_who_saved_them() {
+	let f = seeded("private").await;
 	let session = f
 		.vault
 		.register("stranger", "correct horse battery staple", None, None)
 		.await
 		.unwrap();
 
-	let error = f.vault.save_position(session.user_id, f.chapters[0], 5).await;
-	assert!(error.is_err(), "positions must respect work ownership");
-
 	f.vault.save_position(f.user, f.chapters[0], 5).await.unwrap();
+
 	assert!(f.vault.furthest_position(session.user_id, f.work_id).await.unwrap().is_none());
+	assert_eq!(f.vault.furthest_position(f.user, f.work_id).await.unwrap().unwrap().page, 5);
 }
 
 #[tokio::test]

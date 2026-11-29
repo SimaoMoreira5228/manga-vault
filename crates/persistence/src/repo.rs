@@ -71,6 +71,7 @@ pub trait WorkRepository: Send + Sync {
 	async fn get_work(&self, id: WorkId) -> StoreResult<Option<Work>>;
 	async fn get_work_by_remote(&self, source_id: &SourceId, remote_url: &str) -> StoreResult<Option<Work>>;
 	async fn get_works(&self, ids: &[WorkId]) -> StoreResult<Vec<Work>>;
+	async fn works_by_remote_urls(&self, source_id: &SourceId, remote_urls: &[String]) -> StoreResult<Vec<Work>>;
 	async fn stale_work_ids(&self, older_than: DateTime<Utc>, limit: u64) -> StoreResult<Vec<WorkId>>;
 
 	async fn chapters_for_work(&self, work_id: WorkId) -> StoreResult<Vec<Chapter>>;
@@ -200,6 +201,7 @@ pub trait LibraryRepository: Send + Sync {
 		limit: u64,
 	) -> StoreResult<(Vec<LibraryEntry>, i64, Option<LibraryCursor>)>;
 	async fn library_entry(&self, user_id: UserId, work_id: WorkId) -> StoreResult<Option<LibraryEntry>>;
+	async fn library_work_ids_among(&self, user_id: UserId, work_ids: &[WorkId]) -> StoreResult<Vec<WorkId>>;
 	/// Includes soft-deleted rows so sync can compare a tombstone's `updated_at`.
 	async fn library_entries_including_removed(&self, user_id: UserId) -> StoreResult<Vec<LibraryEntry>>;
 	async fn set_entry_category(

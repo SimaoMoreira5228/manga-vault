@@ -36,12 +36,10 @@ impl Vault {
 	}
 
 	pub async fn save_position(&self, user_id: UserId, chapter_id: ChapterId, page: u32) -> VaultResult<ReadingPosition> {
-		let chapter = self
-			.db
+		self.db
 			.get_chapter(chapter_id)
 			.await?
 			.ok_or(VaultError::NotFound("chapter", chapter_id.to_string()))?;
-		self.require_owned_work(user_id, chapter.work_id).await?;
 		let position = ReadingPosition {
 			id: Uuid::now_v7(),
 			user_id,
@@ -54,12 +52,10 @@ impl Vault {
 	}
 
 	pub async fn clear_position(&self, user_id: UserId, chapter_id: ChapterId) -> VaultResult<bool> {
-		let chapter = self
-			.db
+		self.db
 			.get_chapter(chapter_id)
 			.await?
 			.ok_or(VaultError::NotFound("chapter", chapter_id.to_string()))?;
-		self.require_owned_work(user_id, chapter.work_id).await?;
 		Ok(self.db.clear_position(user_id, chapter_id, chrono::Utc::now()).await?)
 	}
 

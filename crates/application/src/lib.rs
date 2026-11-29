@@ -1,5 +1,6 @@
 mod auth;
 pub mod backup;
+pub mod browse;
 mod cache;
 pub mod downloads;
 pub mod glossary;

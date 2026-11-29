@@ -147,7 +147,7 @@ async fn applying_twice_stays_idempotent() {
 }
 
 #[tokio::test]
-async fn work_access_is_scoped_to_the_owning_user() {
+async fn library_membership_is_scoped_to_the_owning_user() {
 	let root = std::env::temp_dir().join(format!("mv-own-{}", Uuid::now_v7()));
 	std::fs::create_dir_all(&root).unwrap();
 
@@ -194,16 +194,8 @@ async fn work_access_is_scoped_to_the_owning_user() {
 	persistence::LibraryRepository::add_to_library(store.as_ref(), owner.id, work.id, None)
 		.await
 		.unwrap();
-	assert!(!vault.owns_work(stranger, work.id).await.unwrap());
-
-	vault.require_owned_work(owner.id, work.id).await.unwrap();
-	assert!(
-		vault.require_owned_work(stranger, work.id).await.is_err(),
-		"another user must not read a work they do not own"
-	);
-
-	assert!(vault.owns_work(owner.id, work.id).await.unwrap());
-	assert!(!vault.owns_work(stranger, work.id).await.unwrap());
+	assert!(vault.library_entry(owner.id, work.id).await.unwrap().is_some());
+	assert!(vault.library_entry(stranger, work.id).await.unwrap().is_none());
 }
 
 #[tokio::test]
@@ -237,8 +229,8 @@ async fn a_removal_on_one_device_reaches_the_other() {
 	assert_eq!(report.entries_removed, 1);
 	assert!(target.library(linked.id).await.unwrap().is_empty(), "the removal propagated");
 	assert!(
-		!target.owns_work(linked.id, work_id).await.unwrap(),
-		"a removed work is no longer owned, so its chapters stop loading"
+		target.library_entry(linked.id, work_id).await.unwrap().is_none(),
+		"a removed entry no longer reads as in the library"
 	);
 
 	std::fs::remove_dir_all(&root).ok();

@@ -1,8 +1,8 @@
+use application::browse::BrowseItem;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::http::auth_extractor::Authenticated;
 use crate::http::cache;
@@ -30,37 +30,39 @@ pub async fn list(
 
 pub async fn search(
 	State(state): State<AppState>,
-	_auth: Authenticated,
+	auth: Authenticated,
 	Path(source_id): Path<String>,
 	Query(query): Query<SearchQuery>,
-) -> ApiResult<Value> {
+) -> ApiResult<Vec<BrowseItem>> {
 	let results = state
 		.vault
 		.search_source(&source_id, &query.q, query.page.unwrap_or(1))
 		.await?;
-	Ok(Json(to_value(results)))
+	Ok(Json(
+		state.vault.flag_library_membership(auth.user.id, &source_id, results).await?,
+	))
 }
 
 pub async fn latest(
 	State(state): State<AppState>,
-	_auth: Authenticated,
+	auth: Authenticated,
 	Path(source_id): Path<String>,
 	Query(page): Query<PageQuery>,
-) -> ApiResult<Value> {
+) -> ApiResult<Vec<BrowseItem>> {
 	let results = state.vault.latest_page(&source_id, page.page.unwrap_or(1)).await?;
-	Ok(Json(to_value(results)))
+	Ok(Json(
+		state.vault.flag_library_membership(auth.user.id, &source_id, results).await?,
+	))
 }
 
 pub async fn trending(
 	State(state): State<AppState>,
-	_auth: Authenticated,
+	auth: Authenticated,
 	Path(source_id): Path<String>,
 	Query(page): Query<PageQuery>,
-) -> ApiResult<Value> {
+) -> ApiResult<Vec<BrowseItem>> {
 	let results = state.vault.trending_page(&source_id, page.page.unwrap_or(1)).await?;
-	Ok(Json(to_value(results)))
-}
-
-fn to_value<T: serde::Serialize>(value: T) -> Value {
-	serde_json::to_value(value).unwrap_or(Value::Null)
+	Ok(Json(
+		state.vault.flag_library_membership(auth.user.id, &source_id, results).await?,
+	))
 }

@@ -131,6 +131,20 @@ impl WorkRepository for SeaStore {
 			.map(Work::from))
 	}
 
+	async fn works_by_remote_urls(&self, source_id: &SourceId, remote_urls: &[String]) -> StoreResult<Vec<Work>> {
+		if remote_urls.is_empty() {
+			return Ok(Vec::new());
+		}
+
+		let models = works::Entity::find()
+			.filter(works::Column::SourceId.eq(source_id.as_str()))
+			.filter(works::Column::RemoteUrl.is_in(remote_urls.to_vec()))
+			.all(&self.db)
+			.await?;
+
+		Ok(models.iter().map(Work::from).collect())
+	}
+
 	async fn get_works(&self, ids: &[uuid::Uuid]) -> StoreResult<Vec<Work>> {
 		if ids.is_empty() {
 			return Ok(Vec::new());

@@ -129,6 +129,25 @@ impl LibraryRepository for SeaStore {
 		Ok(model.as_ref().map(LibraryEntry::from))
 	}
 
+	async fn library_work_ids_among(
+		&self,
+		user_id: uuid::Uuid,
+		work_ids: &[domain::WorkId],
+	) -> StoreResult<Vec<domain::WorkId>> {
+		if work_ids.is_empty() {
+			return Ok(Vec::new());
+		}
+
+		let models = library_entries::Entity::find()
+			.filter(library_entries::Column::UserId.eq(user_id))
+			.filter(library_entries::Column::WorkId.is_in(work_ids.to_vec()))
+			.filter(library_entries::Column::RemovedAt.is_null())
+			.all(&self.db)
+			.await?;
+
+		Ok(models.iter().map(|model| model.work_id).collect())
+	}
+
 	async fn library_entries_page(
 		&self,
 		user_id: uuid::Uuid,
