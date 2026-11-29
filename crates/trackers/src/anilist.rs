@@ -25,7 +25,7 @@ impl Default for AniListProvider {
 impl AniListProvider {
 	pub fn new(endpoint: impl Into<String>) -> Self {
 		Self {
-			http: reqwest::Client::builder()
+			http: http_client::builder()
 				.user_agent(BROWSER_USER_AGENT)
 				.build()
 				.expect("anilist http client"),

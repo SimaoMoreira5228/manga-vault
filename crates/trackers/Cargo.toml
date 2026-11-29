@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+http-client = { workspace = true }
 tokio = { workspace = true, features = ["sync", "time", "macros"] }
 source-sdk = { workspace = true }
 async-trait = { workspace = true }

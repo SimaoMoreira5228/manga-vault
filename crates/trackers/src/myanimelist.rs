@@ -35,7 +35,7 @@ impl MyAnimeListProvider {
 			oauth_base: oauth_base.into(),
 			api_base: api_base.into(),
 			client_id: client_id.into(),
-			http: reqwest::Client::builder()
+			http: http_client::builder()
 				.user_agent(BROWSER_USER_AGENT)
 				.build()
 				.expect("myanimelist http client"),

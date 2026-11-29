@@ -54,9 +54,7 @@ impl SourceUpdater {
 		};
 		Ok(Self {
 			config,
-			http: reqwest::Client::builder()
-				.user_agent(source_sdk::BROWSER_USER_AGENT)
-				.build()?,
+			http: http_client::builder().user_agent(source_sdk::BROWSER_USER_AGENT).build()?,
 			repos: RwLock::new(repos),
 		})
 	}

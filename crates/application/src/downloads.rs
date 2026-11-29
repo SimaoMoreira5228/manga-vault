@@ -13,7 +13,7 @@ impl DownloadStore {
 	pub fn new(root: PathBuf) -> Self {
 		Self {
 			root,
-			http: reqwest::Client::builder()
+			http: http_client::builder()
 				.user_agent(source_sdk::BROWSER_USER_AGENT)
 				.build()
 				.expect("download http client"),

@@ -27,7 +27,7 @@ impl Default for KitsuProvider {
 impl KitsuProvider {
 	pub fn new(base_url: impl Into<String>) -> Self {
 		Self {
-			http: reqwest::Client::builder()
+			http: http_client::builder()
 				.user_agent(BROWSER_USER_AGENT)
 				.build()
 				.expect("kitsu http client"),

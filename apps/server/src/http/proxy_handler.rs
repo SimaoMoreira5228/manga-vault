@@ -18,7 +18,7 @@ const MAX_ENTRY_BYTES: usize = 16 * 1024 * 1024;
 fn shared_client() -> &'static reqwest::Client {
 	static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 	CLIENT.get_or_init(|| {
-		reqwest::Client::builder()
+		http_client::builder()
 			.timeout(Duration::from_secs(20))
 			.pool_max_idle_per_host(10)
 			.build()

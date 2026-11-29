@@ -227,6 +227,7 @@ dependencies = [
  "dashmap 6.2.1",
  "domain",
  "flate2",
+ "http-client",
  "jobs",
  "persistence",
  "prost",
@@ -2187,6 +2188,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "http-client"
+version = "0.1.0"
+dependencies = [
+ "reqwest",
+ "webpki-root-certs",
+]
+
+[[package]]
 name = "httparse"
 version = "1.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2786,6 +2795,7 @@ dependencies = [
  "dashmap 6.2.1",
  "domain",
  "futures",
+ "http-client",
  "jobs",
  "moka",
  "persistence",
@@ -4471,6 +4481,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "domain",
+ "http-client",
  "parking_lot 0.13.0",
  "reqwest",
  "source-runtime-lua",
@@ -4488,6 +4499,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "domain",
+ "http-client",
  "mlua",
  "reqwest",
  "serde",
@@ -4506,6 +4518,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "domain",
+ "http-client",
  "reqwest",
  "serde_json",
  "source-sdk",
@@ -4551,6 +4564,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "flate2",
+ "http-client",
  "parking_lot 0.13.0",
  "reqwest",
  "semver",
@@ -5307,6 +5321,7 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
+ "http-client",
  "rand 0.10.4",
  "reqwest",
  "serde",
@@ -5323,6 +5338,7 @@ name = "translation"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "http-client",
  "reqwest",
  "serde",
  "serde_json",

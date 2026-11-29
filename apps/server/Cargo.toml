@@ -8,6 +8,7 @@ name = "manga-vault"
 path = "src/main.rs"
 
 [dependencies]
+http-client = { workspace = true }
 application = { workspace = true }
 domain = { workspace = true }
 persistence = { workspace = true }

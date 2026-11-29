@@ -259,7 +259,7 @@ async fn smoke(args: &Args) -> anyhow::Result<()> {
 }
 
 async fn download_images(dir: &Path, referer: &str, cover: Option<&str>, pages: &[String]) -> anyhow::Result<()> {
-	let client = reqwest::Client::builder()
+	let client = http_client::builder()
 		.user_agent(IMAGE_USER_AGENT)
 		.build()
 		.context("building image client")?;

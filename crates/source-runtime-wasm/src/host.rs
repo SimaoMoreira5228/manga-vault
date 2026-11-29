@@ -32,7 +32,7 @@ impl WasiView for WasmState {
 
 impl WasmState {
 	pub fn new(flaresolverr_url: Option<String>, throttle: std::sync::Arc<Throttle>) -> Self {
-		let client = reqwest::Client::builder()
+		let client = http_client::builder()
 			.timeout(throttle.request_timeout())
 			.user_agent(source_sdk::BROWSER_USER_AGENT)
 			.build()

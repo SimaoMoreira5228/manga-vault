@@ -6,7 +6,7 @@ use source_throttle::Throttle;
 
 pub fn install(lua: &Lua, flaresolverr_url: Option<String>, throttle: std::sync::Arc<Throttle>) {
 	let client: std::sync::Arc<reqwest::Client> = std::sync::Arc::new(
-		reqwest::Client::builder()
+		http_client::builder()
 			.timeout(throttle.request_timeout())
 			.user_agent(source_sdk::BROWSER_USER_AGENT)
 			.build()

@@ -9,6 +9,7 @@ members = [
     "crates/source-runtime-wasm",
     "crates/source-manager",
     "crates/source-throttle",
+    "crates/http-client",
     "crates/source-updater",
     "crates/jobs",
     "crates/translation",
@@ -28,6 +29,7 @@ domain = { path = "crates/domain" }
 application = { path = "crates/application" }
 persistence = { path = "crates/persistence" }
 source-sdk = { path = "crates/source-sdk" }
+http-client = { path = "crates/http-client" }
 source-runtime-lua = { path = "crates/source-runtime-lua" }
 source-runtime-wasm = { path = "crates/source-runtime-wasm" }
 source-manager = { path = "crates/source-manager" }

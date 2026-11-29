@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+http-client = { workspace = true }
 source-sdk = { workspace = true }
 source-throttle = { workspace = true }
 domain = { workspace = true }

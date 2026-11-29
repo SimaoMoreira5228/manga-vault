@@ -72,7 +72,7 @@ impl OllamaTranslator {
 		Self {
 			endpoint: endpoint.into(),
 			model: model.into(),
-			http: reqwest::Client::new(),
+			http: http_client::client(),
 		}
 	}
 }
@@ -113,7 +113,7 @@ impl OpenAiCompatibleTranslator {
 			base_url: base_url.into(),
 			api_key: api_key.into(),
 			model: model.into(),
-			http: reqwest::Client::new(),
+			http: http_client::client(),
 		}
 	}
 }
