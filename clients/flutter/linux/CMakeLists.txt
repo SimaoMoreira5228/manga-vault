@@ -73,7 +73,7 @@ set(CORE_FFI_LIBRARY "${REPO_ROOT}/target/${CARGO_PROFILE_DIR}/libcore_ffi.so")
 
 add_custom_target(
   core_ffi
-  COMMAND cargo build --manifest-path "${REPO_ROOT}/Cargo.toml" ${CARGO_PROFILE}
+  COMMAND cargo build --manifest-path "${REPO_ROOT}/Cargo.toml" -p core-ffi ${CARGO_PROFILE}
   BYPRODUCTS "${CORE_FFI_LIBRARY}"
   USES_TERMINAL
 )

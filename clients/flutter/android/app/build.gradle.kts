@@ -1,5 +1,8 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -8,11 +11,23 @@ val repoRoot = layout.projectDirectory.dir("../../../..")
 
 data class Abi(val jni: String, val cargoTarget: String, val clangPrefix: String)
 
-val androidAbis = listOf(
+val allAndroidAbis = listOf(
     Abi("arm64-v8a", "aarch64-linux-android", "aarch64-linux-android"),
     Abi("armeabi-v7a", "armv7-linux-androideabi", "armv7a-linux-androideabi"),
     Abi("x86_64", "x86_64-linux-android", "x86_64-linux-android"),
 )
+
+val requestedAbis = System.getenv("CORE_FFI_ABIS")?.split(",")?.map { it.trim() }
+val androidAbis = allAndroidAbis.filter { requestedAbis == null || it.jni in requestedAbis }
+
+val coreFfiProfileDir = if (System.getenv("CORE_FFI_PROFILE") == "release") "release" else "debug"
+
+val signingProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
 
 fun ndkBinDir(): File {
     val sdk = System.getenv("ANDROID_HOME")
@@ -43,19 +58,22 @@ fun abiEnvironment(abi: Abi): Map<String, String> {
 androidAbis.forEach { abi ->
     tasks.register<Exec>("buildCoreFfi${abi.jni.replace("-", "")}") {
         workingDir(repoRoot)
-        commandLine("cargo", "build", "-p", "core-ffi", "--target", abi.cargoTarget)
+        val profileFlags = if (coreFfiProfileDir == "release") listOf("--release") else emptyList()
+        commandLine(
+            listOf("cargo", "build", "-p", "core-ffi", "--target", abi.cargoTarget) + profileFlags,
+        )
         environment(abiEnvironment(abi))
         inputs.dir(repoRoot.dir("crates"))
         inputs.file(repoRoot.file("Cargo.toml"))
-        outputs.file(repoRoot.file("target/${abi.cargoTarget}/debug/libcore_ffi.so"))
+        outputs.file(repoRoot.file("target/${abi.cargoTarget}/$coreFfiProfileDir/libcore_ffi.so"))
     }
 }
 
-tasks.register<Copy>("installCoreFfiJniLibs") {
+tasks.register<Sync>("installCoreFfiJniLibs") {
     into(layout.projectDirectory.dir("src/main/jniLibs").asFile)
     androidAbis.forEach { abi ->
         into(abi.jni) {
-            from(repoRoot.file("target/${abi.cargoTarget}/debug/libcore_ffi.so"))
+            from(repoRoot.file("target/${abi.cargoTarget}/$coreFfiProfileDir/libcore_ffi.so"))
         }
     }
     dependsOn(androidAbis.map { tasks.named("buildCoreFfi${it.jni.replace("-", "")}") })
@@ -92,11 +110,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (signingProperties.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("storePassword")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = signingProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }
