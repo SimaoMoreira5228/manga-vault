@@ -50,7 +50,10 @@ describe('cachedRequest', () => {
 			new Headers(),
 		);
 		await get('https://api.example.test/api/me');
-		assert.deepEqual(calls.map((call) => call.credentials), ['include', 'include']);
+		assert.deepEqual(
+			calls.map((call) => call.credentials),
+			['include', 'include'],
+		);
 	});
 
 	it('returns the cached body on 304 instead of parsing the empty body', async () => {

@@ -1,16 +1,8 @@
 <script lang="ts">
-import { goto } from '$app/navigation';
-import type { TrackerAccount, WorkTrackLink } from '$lib/api';
-import {
-	api,
-	type Category,
-	type Chapter,
-	type LibraryEntry,
-	proxied,
-	type SourceInfo,
-	type Work,
-} from '$lib/api';
+import { api, type Category, type Chapter, type LibraryEntry, proxied, type Work } from '$lib/api';
+import MigrateDialog from '$lib/components/MigrateDialog.svelte';
 import Skeleton from '$lib/components/Skeleton.svelte';
+import TrackingPanel from '$lib/components/TrackingPanel.svelte';
 import { onWorkRefreshed } from '$lib/events.svelte';
 import IconArrowBack from '~icons/material-symbols/arrow-back';
 import IconBookmarkAdd from '~icons/material-symbols/bookmark-add';
@@ -51,28 +43,16 @@ function persistListPrefs() {
 	newestFirst = saved.newestFirst === true;
 	unreadOnly = saved.unreadOnly === true;
 }
+let showMigrate = $state(false);
 let libraryEntry = $state<LibraryEntry | null>(null);
 let categories = $state<Category[]>([]);
 let actionError = $state<string | null>(null);
 let refreshQueued = $state(false);
 let freshChapters = $state(false);
-let trackAccounts = $state<TrackerAccount[]>([]);
-let trackLinks = $state<WorkTrackLink[]>([]);
-let trackPicked = $state<string>('');
-let trackTrackerId = $state<string>('');
-let trackBusy = $state(false);
 let expandedDescription = $state(false);
 let busy = $state<string | null>(null);
 let loading = $state(true);
 let loadError = $state<string | null>(null);
-
-let sources = $state<SourceInfo[]>([]);
-let showMigrate = $state(false);
-let migrateTarget = $state('');
-let migrateCandidates: { title: string; remote_url: string }[] = $state([]);
-let migratePicked = $state('');
-let migrateBusy = $state(false);
-let migrateMessage = $state<string | null>(null);
 
 const nextChapter = $derived(chapters.find((chapter) => !readIds.has(chapter.id)) ?? null);
 const uniqueGenres = $derived([...new Set(work?.genres ?? [])]);
@@ -101,15 +81,8 @@ async function load(id: string) {
 
 		libraryEntry = data.library_entry;
 
-		const [libraryCategories, accounts, links] = await Promise.all([
-			api.categories().catch(() => [] as Category[]),
-			api.myTrackerAccounts().catch(() => [] as TrackerAccount[]),
-			api.workTracks(id).catch(() => [] as WorkTrackLink[]),
-		]);
+		const [libraryCategories] = await Promise.all([api.categories().catch(() => [] as Category[])]);
 		categories = libraryCategories;
-		trackAccounts = accounts;
-		trackLinks = links;
-		trackTrackerId ||= accounts[0]?.tracker_id ?? '';
 	} catch (cause) {
 		loadError = cause instanceof Error ? cause.message : 'Failed to load this work';
 	} finally {
@@ -156,28 +129,6 @@ async function queueRefresh() {
 	} catch (cause) {
 		actionError = cause instanceof Error ? cause.message : 'Could not queue a refresh';
 	}
-}
-
-async function bindTrack() {
-	if (!trackPicked.trim() || !trackTrackerId) return;
-	trackBusy = true;
-	try {
-		const link = await api.bindWorkTrack(params.id, trackTrackerId, trackPicked.trim());
-		trackLinks = [...trackLinks, link];
-		trackPicked = '';
-	} finally {
-		trackBusy = false;
-	}
-}
-
-async function unbindTrack(linkId: string) {
-	await api.deleteWorkTrack(params.id, linkId);
-	trackLinks = trackLinks.filter((link) => link.id !== linkId);
-}
-
-async function refreshTrack(linkId: string) {
-	await api.refreshWorkTrack(params.id, linkId);
-	trackLinks = await api.workTracks(params.id);
 }
 
 const orderedChapters = $derived(newestFirst ? [...chapters].reverse() : chapters);
@@ -263,56 +214,6 @@ function markEverything(read: boolean) {
 		.filter((chapter) => read !== readIds.has(chapter.id))
 		.map((chapter) => chapter.id);
 	return setChaptersRead(pending, read);
-}
-
-async function openMigrate() {
-	showMigrate = true;
-	migrateTarget = '';
-	migrateCandidates = [];
-	migratePicked = '';
-	migrateMessage = null;
-	if (sources.length === 0) {
-		sources = await api.sources().catch(() => []);
-	}
-}
-
-async function findMigrateMatches() {
-	if (!migrateTarget || !work) return;
-	migrateBusy = true;
-	migrateMessage = null;
-	try {
-		const result = await api.migrationCandidates(work.id, migrateTarget);
-		migrateCandidates = result.candidates;
-		migratePicked = result.candidates[0]?.remote_url ?? '';
-		migrateMessage =
-			migrateCandidates.length > 0
-				? `${migrateCandidates.length} matches found`
-				: 'No matches on that source';
-	} catch (cause) {
-		migrateMessage = cause instanceof Error ? cause.message : 'search failed';
-	} finally {
-		migrateBusy = false;
-	}
-}
-
-async function applyMigrate() {
-	if (!work || !migratePicked) return;
-	migrateBusy = true;
-	try {
-		const result = await api.migrationApply(migrateTarget, [
-			{ work_id: work.id, url: migratePicked },
-		]);
-		const mapped = result.results.find((entry) => entry.from === work?.id);
-		if (mapped?.to) {
-			goto(`/work/${mapped.to}`);
-			return;
-		}
-		migrateMessage = 'Migration failed for this work';
-	} catch (cause) {
-		migrateMessage = cause instanceof Error ? cause.message : 'migration failed';
-	} finally {
-		migrateBusy = false;
-	}
 }
 
 function goBack(event: MouseEvent) {
@@ -524,7 +425,7 @@ function chapterDate(chapter: Chapter): string {
 					<button
 						type="button"
 						class="label-caps mt-2 w-full rounded-card border border-outline-variant/60 py-2.5 hover:border-outline"
-						onclick={openMigrate}
+						onclick={() => (showMigrate = true)}
 					>
 						Migrate to another source
 					</button>
@@ -534,73 +435,7 @@ function chapterDate(chapter: Chapter): string {
 							Queued
 						</p>
 					{/if}
-					<div class="mt-6 rounded-card border border-outline-variant/40 bg-surface-low p-4">
-						<h3 class="label-caps text-on-surface-variant">Tracking</h3>
-						{#if trackAccounts.length === 0}
-							<p class="body-md mt-3 text-on-surface-variant">
-								No trackers linked. Link one in
-								<a href="/settings" class="text-primary hover:underline">Settings</a>.
-							</p>
-						{:else}
-							{#if trackLinks.length === 0}
-								<p class="body-md mt-3 text-on-surface-variant">Not tracked on any service yet.</p>
-							{:else}
-								<ul class="mt-3 space-y-2">
-									{#each trackLinks as link (link.id)}
-										<li class="flex items-center justify-between gap-2">
-											<span class="body-md">
-												{link.tracker_id}: {link.remote_title}
-												· ch. {link.last_chapters_synced ?? 0}
-											</span>
-											<span class="flex gap-2">
-												<button
-													type="button"
-													class="mono-label hover:text-primary"
-													onclick={() => refreshTrack(link.id)}
-												>
-													sync
-												</button>
-												<button
-													type="button"
-													class="mono-label uppercase text-error hover:underline"
-													onclick={() => unbindTrack(link.id)}
-												>
-													unbind
-												</button>
-											</span>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-							<label class="body-md mt-3 block text-on-surface-variant">
-								Tracker
-								<select
-									bind:value={trackTrackerId}
-									class="mt-1 w-full rounded-card border border-outline-variant/60 bg-surface-container px-3 py-2 outline-none focus:border-primary"
-								>
-									{#each trackAccounts as account (account.tracker_id)}
-										<option value={account.tracker_id}>{account.tracker_id}</option>
-									{/each}
-								</select>
-							</label>
-							<label class="body-md mt-3 block text-on-surface-variant">
-								Remote media id
-								<input
-									bind:value={trackPicked}
-									placeholder="e.g. 30013"
-									class="mt-1 w-full rounded-card border border-outline-variant/60 bg-surface-container px-3 py-2 outline-none focus:border-primary"
-								>
-							</label>
-							<button
-								type="button"
-								disabled={trackBusy || !trackPicked.trim() || !trackTrackerId}
-								class="label-caps mt-2 w-full rounded-card border border-primary/60 py-2 text-primary hover:border-primary disabled:opacity-40"
-								onclick={bindTrack}
-							>
-								Bind
-							</button>
-						{/if}
-					</div>
+					<TrackingPanel workId={params.id} />
 					{#if freshChapters}
 						<button
 							type="button"
@@ -766,88 +601,6 @@ function chapterDate(chapter: Chapter): string {
 	{/if}
 
 	{#if showMigrate && work}
-		<div
-			class="fixed inset-0 z-40 grid place-items-center bg-black/70 p-4"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="migration-title"
-			tabindex="-1"
-			onclick={(event) => {
-				if (event.target === event.currentTarget) showMigrate = false;
-			}}
-			onkeydown={(e) => { if (e.key === 'Escape') showMigrate = false; }}
-		>
-			<div class="w-full max-w-xl rounded-xl border border-outline-variant/40 bg-surface-low p-6">
-				<h2 id="migration-title" class="title-lg">Migrate “{work.title}”</h2>
-				<p class="body-md mt-1 text-on-surface-variant">
-					Pick a target source; read chapters carry over. The original entry is removed.
-				</p>
-
-				<div class="mt-5 flex flex-wrap gap-3">
-					<select
-						bind:value={migrateTarget}
-						class="min-w-0 flex-1 rounded-card border border-outline-variant/60 bg-surface-container px-3 py-2 outline-none focus:border-primary"
-					>
-						<option value="">target source…</option>
-						{#each sources.filter((source) => source.id !== work?.source_id) as source (source.id)}
-							<option value={source.id}>{source.name}</option>
-						{/each}
-					</select>
-					<button
-						type="button"
-						disabled={!migrateTarget || migrateBusy}
-						class="label-caps rounded-card border border-outline-variant/60 px-4 py-2 hover:border-outline disabled:opacity-40"
-						onclick={findMigrateMatches}
-					>
-						Find matches
-					</button>
-				</div>
-
-				{#if migrateCandidates.length > 0}
-					<ul class="mt-4 space-y-1.5">
-						{#each migrateCandidates as candidate (candidate.remote_url)}
-							<li>
-								<label
-									class="flex cursor-pointer items-center gap-3 rounded-card border px-3 py-2 {migratePicked ===
-									candidate.remote_url
-										? 'border-primary bg-surface-container'
-										: 'border-outline-variant/40 hover:border-outline'}"
-								>
-									<input
-										type="radio"
-										name="migration-candidate"
-										value={candidate.remote_url}
-										bind:group={migratePicked}
-									>
-									<span class="body-md min-w-0 flex-1 truncate">{candidate.title}</span>
-								</label>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-
-				{#if migrateMessage}
-					<p class="mono-label mt-3 text-on-surface-variant">{migrateMessage}</p>
-				{/if}
-
-				<div class="mt-6 flex justify-end gap-3">
-					<button
-						type="button"
-						class="label-caps rounded-card border border-outline-variant/60 px-4 py-2 hover:border-outline"
-						onclick={() => (showMigrate = false)}
-					>
-						Cancel
-					</button>
-					<button
-						type="button"
-						disabled={!migratePicked || migrateBusy}
-						class="label-caps rounded-card bg-primary-container px-5 py-2 font-semibold text-on-primary-container disabled:opacity-40"
-						onclick={applyMigrate}
-					>
-						{migrateBusy ? 'Migrating…' : 'Migrate'}
-					</button>
-				</div>
-			</div>
-		</div>
+		<MigrateDialog {work} onclose={() => (showMigrate = false)} />
 	{/if}
 </div>
